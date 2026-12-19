@@ -643,6 +643,15 @@
       box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.22);
     }
     .hidden { display: none !important; }
+      .nav-icon-wrap { position: relative; }
+    .nav-badge {
+      position: absolute; top: -5px; right: -8px;
+      min-width: 17px; height: 17px; padding: 0 4px;
+      border-radius: 999px; background: #DC2626; color: #FFFFFF;
+      font-size: 10px; font-weight: 700; line-height: 17px;
+      text-align: center; box-shadow: 0 2px 5px rgba(220,38,38,0.45);
+      border: 1.5px solid #FFFFFF; pointer-events: none;
+    }
   </style>
 </head>
 <body class="ny2027-theme">
@@ -905,7 +914,7 @@
           </div>
 
           <div id="surveySubWrap" class="hidden" style="margin-top:10px;">
-            <label style="margin-top:0;">หัวข้อนัดสำรวจ *</label>
+            <label style="margin-top:0;">กลุ่มงานสำรวจ *</label>
             <div style="display:flex;flex-direction:column;gap:7px;">
               <label class="check-row" style="margin:0;padding:9px 11px;background:#fff;border:1px solid var(--border);border-radius:10px;">
                 <input type="radio" name="surveySub" value="นัดสำรวจงานในประกัน" onchange="onSurveySubChange(this.value)" />
@@ -914,6 +923,12 @@
               <label class="check-row" style="margin:0;padding:9px 11px;background:#fff;border:1px solid var(--border);border-radius:10px;">
                 <input type="radio" name="surveySub" value="นัดสำรวจงานนอกประกัน (มีค่าใช้จ่าย)" onchange="onSurveySubChange(this.value)" />
                 <span style="font-size:13px;color:#1E2A40;">นัดสำรวจงานนอกประกัน (มีค่าใช้จ่าย)</span>
+              </label>
+            </div>
+            <div id="surveyPaidWrap" class="hidden" style="margin-top:8px;">
+              <label class="check-row" style="margin:0;padding:9px 11px;background:#FFFBEB;border:1px solid #FCD34D;border-radius:10px;">
+                <input type="checkbox" id="bookSurveyPaid" />
+                <span style="font-size:12.5px;color:#92400E;font-weight:600;">ยินดีจ่ายค่าบริการ/ค่าซ่อมแซม</span>
               </label>
             </div>
           </div>
@@ -940,7 +955,7 @@
             <div id="outOfWarrantyWrap" class="hidden" style="margin-top:8px;">
               <label class="check-row" style="margin:0;padding:9px 11px;background:#FFFBEB;border:1px solid #FCD34D;border-radius:10px;">
                 <input type="checkbox" id="bookPaidSurvey" />
-                <span style="font-size:12.5px;color:#92400E;font-weight:600;">มีค่าใช้จ่ายลูกค้ายินดีจ่าย (ทางโครงการจะจัดช่างเข้าแก้ไขให้)</span>
+                <span style="font-size:12.5px;color:#92400E;font-weight:600;">ยินดีจ่ายค่าบริการ/ค่าซ่อมแซม</span>
               </label>
             </div>
 
@@ -949,19 +964,19 @@
               <div style="display:flex;flex-direction:column;gap:6px;">
                 <label class="check-row" style="margin:0;padding:8px 11px;background:#FAFBFD;border:1px solid #E6ECF5;border-radius:10px;">
                   <input type="radio" name="repairTrade" value="งานโครงสร้าง" onchange="onRepairTradeChange(this.value)" />
-                  <span style="font-size:12.5px;color:#1E2A40;"><b>1. งานโครงสร้าง</b> <span style="color:var(--muted);">(คิวช่างภายใน 7 วัน · ไม่รวมอาทิตย์)</span></span>
+                  <span style="font-size:12.5px;color:#1E2A40;"><b>1. งานโครงสร้าง</b> <span style="color:var(--muted);">(คิวช่างภายใน 7 วัน)</span></span>
                 </label>
                 <label class="check-row" style="margin:0;padding:8px 11px;background:#FAFBFD;border:1px solid #E6ECF5;border-radius:10px;">
                   <input type="radio" name="repairTrade" value="งานสถาปัตย์" onchange="onRepairTradeChange(this.value)" />
-                  <span style="font-size:12.5px;color:#1E2A40;"><b>2. งานสถาปัตย์</b> <span style="color:var(--muted);">(คิวช่างภายใน 7 วัน · ไม่รวมอาทิตย์)</span></span>
+                  <span style="font-size:12.5px;color:#1E2A40;"><b>2. งานสถาปัตย์</b> <span style="color:var(--muted);">(คิวช่างภายใน 7 วัน)</span></span>
                 </label>
                 <label class="check-row" style="margin:0;padding:8px 11px;background:#FAFBFD;border:1px solid #E6ECF5;border-radius:10px;">
                   <input type="radio" name="repairTrade" value="งานไฟฟ้า" onchange="onRepairTradeChange(this.value)" />
-                  <span style="font-size:12.5px;color:#1E2A40;"><b>3. งานไฟฟ้า</b> <span style="color:var(--muted);">(คิวช่างภายใน 1 วัน · ไม่รวมอาทิตย์)</span></span>
+                  <span style="font-size:12.5px;color:#1E2A40;"><b>3. งานไฟฟ้า</b> <span style="color:var(--muted);">(คิวช่างภายใน 1 วัน)</span></span>
                 </label>
                 <label class="check-row" style="margin:0;padding:8px 11px;background:#FAFBFD;border:1px solid #E6ECF5;border-radius:10px;">
                   <input type="radio" name="repairTrade" value="งานประปาสุขาภิบาล" onchange="onRepairTradeChange(this.value)" />
-                  <span style="font-size:12.5px;color:#1E2A40;"><b>4. งานประปาสุขาภิบาล</b> <span style="color:var(--muted);">(คิวช่างภายใน 1 วัน · ไม่รวมอาทิตย์)</span></span>
+                  <span style="font-size:12.5px;color:#1E2A40;"><b>4. งานประปาสุขาภิบาล</b> <span style="color:var(--muted);">(คิวช่างภายใน 1 วัน)</span></span>
                 </label>
               </div>
               <div id="slaNoticeTxt" class="hidden" style="margin-top:6px;font-size:12px;color:#13294E;background:#EEF3FB;border-radius:8px;padding:6px 10px;"></div>
@@ -1057,6 +1072,11 @@
         <div id="adminClosureListCard" class="card hidden">
           <div class="section-title" id="closureListTitle">รายการใบปิดงานทั้งหมด</div>
           <p class="desc" id="closureListDesc">แสดงสถานะ รอปิดงาน / ปิดงานแล้ว / ปิดงานอัตโนมัติ</p>
+          <div id="closureFilterWrap" class="hidden" style="margin-bottom:10px;">
+            <select id="closureFilterHouse" onchange="renderAdminClosuresList()" style="min-height:36px;font-size:13px;">
+              <option value="">บ้านทั้งหมด</option>
+            </select>
+          </div>
           <div id="adminClosureListBody"></div>
         </div>
         <div id="closureDetailCard" class="card">
@@ -1124,6 +1144,7 @@
       <button class="nav-btn" id="nav-cases" onclick="showTab('cases')">
         <span class="nav-icon-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+          <span id="navCasesBadge" class="nav-badge hidden">0</span>
         </span>
         <span>ประวัติ/รายการ</span>
       </button>
@@ -1131,7 +1152,7 @@
         <span class="nav-icon-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         </span>
-        <span>ติดตามงาน</span>
+        <span>ใบปิดงาน</span>
       </button>
       <button class="nav-btn hidden" id="nav-calendar" onclick="showTab('calendar')">
         <span class="nav-icon-wrap">
@@ -1714,6 +1735,9 @@
       document.querySelectorAll('input[name="repairTrade"]').forEach(r => r.checked = false);
       const paidChk = document.getElementById('bookPaidSurvey');
       if (paidChk) paidChk.checked = false;
+      const spChk = document.getElementById('bookSurveyPaid');
+      if (spChk) spChk.checked = false;
+      document.getElementById('surveyPaidWrap')?.classList.add('hidden');
       document.getElementById('surveySubWrap')?.classList.toggle('hidden', val !== 'นัดสำรวจ');
       document.getElementById('repairSubWrap')?.classList.toggle('hidden', val !== 'แจ้งซ่อม');
       document.getElementById('outOfWarrantyWrap')?.classList.add('hidden');
@@ -1726,6 +1750,12 @@
 
     function onSurveySubChange(val) {
       state.surveySub = val || '';
+      const isOut = /นอกประกัน/.test(state.surveySub);
+      document.getElementById('surveyPaidWrap')?.classList.toggle('hidden', !isOut);
+      if (!isOut) {
+        const spChk = document.getElementById('bookSurveyPaid');
+        if (spChk) spChk.checked = false;
+      }
       updateStickyBar();
     }
 
@@ -1751,7 +1781,7 @@
           notice.textContent = `${val} (กำหนดปกติ ${sla} วันไม่รวมอาทิตย์ · Admin เลือกวันเวลาได้ไม่จำกัด)`;
         } else {
           const minDate = getBookingMinDate();
-          notice.textContent = `${val}: คิวช่างภายใน ${sla} วัน (ไม่รวมวันอาทิตย์) · เริ่มเลือกนัดได้วันที่ ${formatThaiShort(minDate)} เป็นต้นไป`;
+          notice.textContent = `${val}: คิวช่างภายใน ${sla} วัน · เริ่มเลือกนัดได้วันที่ ${formatThaiShort(minDate)} เป็นต้นไป`;
         }
         notice.classList.remove('hidden');
       }
@@ -1990,7 +2020,7 @@
       let description = document.getElementById('bookDesc').value.trim();
       const isSales = (state.role === 'ฝ่ายขาย' || String(state.role).toLowerCase() === 'sales');
       const isAdm = (state.role === 'ผู้ดูแล');
-      const paidConfirmed = Boolean(document.getElementById('bookPaidSurvey')?.checked);
+      let paidConfirmed = Boolean(document.getElementById('bookPaidSurvey')?.checked);
       const houseNo = isSales
         ? (document.getElementById('salesHouseSelect')?.value || '').trim()
         : ((state.role === 'นิติ' || isAdm) ? document.getElementById('bookHouseNo').value.trim() : state.houseNo);
@@ -1999,12 +2029,18 @@
       let subType = '';
       let tradeType = '';
       if (state.jobType === 'นัดสำรวจ') {
-        if (!state.surveySub) { toast('กรุณาเลือกหัวข้อนัดสำรวจ'); return; }
+        if (!state.surveySub) { toast('กรุณาเลือกกลุ่มงานสำรวจ'); return; }
+        if (/นอกประกัน/.test(state.surveySub)) {
+          paidConfirmed = Boolean(document.getElementById('bookSurveyPaid')?.checked);
+          if (!paidConfirmed) {
+            toast('กรุณาติ๊กยืนยัน "ยินดีจ่ายค่าบริการ/ค่าซ่อมแซม"'); return;
+          }
+        }
         subType = state.surveySub;
       } else if (state.jobType === 'แจ้งซ่อม') {
         if (!state.repairMode) { toast('กรุณาเลือกซ่อมงานในประกันหรือหมดประกัน'); return; }
         if (state.repairMode === 'ซ่อมงานหมดประกัน' && !paidConfirmed) {
-          toast('กรุณาติ๊กยืนยัน "มีค่าใช้จ่ายลูกค้ายินดีจ่าย"'); return;
+          toast('กรุณาติ๊กยืนยัน "ยินดีจ่ายค่าบริการ/ค่าซ่อมแซม"'); return;
         }
         if (!state.repairTrade) { toast('กรุณาเลือกประเภทงานซ่อม 1 งาน'); return; }
         subType = state.repairMode;
@@ -2045,6 +2081,20 @@
         endTime: c.appointment ? fmtHM(c.appointment.endTime) : '',
         apptStatus: c.appointment ? c.appointment.status : '',
       }));
+      updateNavCasesBadge();
+    }
+    function updateNavCasesBadge() {
+      const b = document.getElementById('navCasesBadge');
+      if (!b) return;
+      const isAdm = (state.role === 'ผู้ดูแล');
+      if (!isAdm) { b.classList.add('hidden'); return; }
+      const cnt = (state.cases || []).filter(c => c.status === 'รออนุมัติ').length;
+      if (cnt > 0) {
+        b.textContent = cnt > 99 ? '99+' : String(cnt);
+        b.classList.remove('hidden');
+      } else {
+        b.classList.add('hidden');
+      }
     }
 
 
@@ -2208,13 +2258,13 @@
         const repCls = repLabel === 'โครงการ' ? 'rt-project' : (repLabel === 'นิติ' ? 'rt-pm' : 'rt-customer');
         const autoTagLabel = c.urgentTag === 'ย้อน' ? 'ย้อนหลัง' : c.urgentTag;
         const autoTagHtml = autoTagLabel
-          ? `<span class="badge" style="background:${autoTagLabel === 'ด่วน' ? '#FEF2F2' : '#EEF3FB'};color:${autoTagLabel === 'ด่วน' ? '#B91C1C' : '#13294E'};border:1px solid ${autoTagLabel === 'ด่วน' ? '#FECACA' : '#CBD8EE'};margin-left:4px;">${autoTagLabel}</span>`
+          ? `<span class="badge" style="background:${autoTagLabel === 'ด่วน' ? '#FEF2F2' : '#EEF3FB'};color:${autoTagLabel === 'ด่วน' ? '#B91C1C' : '#13294E'};border:1px solid ${autoTagLabel === 'ด่วน' ? '#FECACA' : '#CBD8EE'};margin-right:5px;vertical-align:middle;">${autoTagLabel}</span>`
           : '';
         return `
         <div class="card">
           <div class="case-head">
             <div>
-              <div class="case-id">${c.caseId} · บ้าน ${c.houseNo}${autoTagHtml}</div>
+              <div class="case-id">${autoTagHtml}${c.caseId} · บ้าน ${c.houseNo}</div>
               <div style="font-size:12px;color:var(--muted);">${c.lotNo && role !== 'ลูกค้า' ? 'แปลง ' + c.lotNo + ' · ' : ''}${c.jobType}${c.jobTypeOther ? ' ('+c.jobTypeOther+')' : ''}</div>
             </div>
             <div class="case-head-badges">
@@ -2504,26 +2554,45 @@
       state.activeClosureCaseId = '';
       showTab('closure');
     }
+    function renderAdminClosuresList() {
+      const box = document.getElementById('adminClosureListBody');
+      if (!box) return;
+      const all = state._closuresAll || [];
+      const hFilter = (document.getElementById('closureFilterHouse')?.value || '').trim();
+      const items = hFilter ? all.filter(it => String(it.houseNo || '').trim() === hFilter) : all;
+      if (items.length === 0) {
+        box.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:12px 0;">ไม่พบรายการใบปิดงาน</div>';
+        return;
+      }
+      const badgeCls = s => s === 'ปิดงานแล้ว' ? 'b-cl-done' : (s === 'ปิดงานอัตโนมัติ' ? 'b-cl-auto' : 'b-cl-wait');
+      box.innerHTML = items.map(it => `
+        <div class="cl-item" onclick="openClosure('${it.caseId}')">
+          <div class="cl-head">
+            <strong style="font-size:14px;color:var(--primary);">${it.caseId} · บ้าน ${it.houseNo}</strong>
+            <span class="badge ${badgeCls(it.displayStatus)}">${it.displayStatus}</span>
+          </div>
+          <div style="font-size:12.5px;color:#444;margin-top:4px;">${it.jobType || '-'} ${it.location ? '· ' + it.location : ''}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">ส่งเมื่อ: ${it.sentDate || '-'} ${it.dueDate ? '· ครบกำหนด: ' + it.dueDate : ''}</div>
+        </div>`).join('');
+    }
     async function loadAdminClosuresList() {
       const box = document.getElementById('adminClosureListBody');
       try {
         showLoading('กำลังโหลดรายการใบปิดงาน...');
         const r = await callApi('getAllClosures', {});
         const items = r.closures || [];
-        if (items.length === 0) {
-          box.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:12px 0;">ยังไม่มีรายการใบปิดงาน</div>';
-          return;
+        state._closuresAll = items;
+        const wrap = document.getElementById('closureFilterWrap');
+        const sel = document.getElementById('closureFilterHouse');
+        const showFilter = (state.role !== 'ลูกค้า');
+        if (wrap) wrap.classList.toggle('hidden', !showFilter);
+        if (sel && showFilter) {
+          const prev = sel.value;
+          const houses = [...new Set(items.map(x => String(x.houseNo || '').trim()).filter(Boolean))].sort();
+          sel.innerHTML = '<option value="">บ้านทั้งหมด</option>' + houses.map(h => `<option value="${h}">บ้าน ${h}</option>`).join('');
+          if (houses.includes(prev)) sel.value = prev;
         }
-        const badgeCls = s => s === 'ปิดงานแล้ว' ? 'b-cl-done' : (s === 'ปิดงานอัตโนมัติ' ? 'b-cl-auto' : 'b-cl-wait');
-        box.innerHTML = items.map(it => `
-          <div class="cl-item" onclick="openClosure('${it.caseId}')">
-            <div class="cl-head">
-              <strong style="font-size:14px;color:var(--primary);">${it.caseId} · บ้าน ${it.houseNo}</strong>
-              <span class="badge ${badgeCls(it.displayStatus)}">${it.displayStatus}</span>
-            </div>
-            <div style="font-size:12.5px;color:#444;margin-top:4px;">${it.jobType || '-'} ${it.location ? '· ' + it.location : ''}</div>
-            <div style="font-size:12px;color:var(--muted);margin-top:3px;">ส่งเมื่อ: ${it.sentDate || '-'} ${it.dueDate ? '· ครบกำหนด: ' + it.dueDate : ''}</div>
-          </div>`).join('');
+        renderAdminClosuresList();
       } catch (e) {
         box.innerHTML = `<div style="font-size:13px;color:var(--danger);">${e.message}</div>`;
       } finally { hideLoading(); }
