@@ -643,7 +643,15 @@
       box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.22);
     }
     .hidden { display: none !important; }
-      .nav-icon-wrap { position: relative; }
+          .check-row input[type="checkbox"], .check-row input[type="radio"] {
+      accent-color: #13294E;
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .nav-icon-wrap { position: relative; }
     .nav-badge {
       position: absolute; top: -5px; right: -8px;
       min-width: 17px; height: 17px; padding: 0 4px;
@@ -926,9 +934,9 @@
               </label>
             </div>
             <div id="surveyPaidWrap" class="hidden" style="margin-top:8px;">
-              <label class="check-row" style="margin:0;padding:9px 11px;background:#FFFBEB;border:1px solid #FCD34D;border-radius:10px;">
+              <label class="check-row" style="margin:0;padding:9px 11px;background:#F4F7FC;border:1px solid rgba(212,175,55,0.55);border-radius:10px;display:flex;align-items:center;gap:9px;cursor:pointer;">
                 <input type="checkbox" id="bookSurveyPaid" />
-                <span style="font-size:12.5px;color:#92400E;font-weight:600;">ยินดีจ่ายค่าบริการ/ค่าซ่อมแซม</span>
+                <span style="font-size:12.5px;color:#13294E;font-weight:600;line-height:1.4;">ยินดีจ่ายค่าบริการ/ค่าซ่อมแซม</span>
               </label>
             </div>
           </div>
@@ -953,9 +961,9 @@
             </div>
 
             <div id="outOfWarrantyWrap" class="hidden" style="margin-top:8px;">
-              <label class="check-row" style="margin:0;padding:9px 11px;background:#FFFBEB;border:1px solid #FCD34D;border-radius:10px;">
+              <label class="check-row" style="margin:0;padding:9px 11px;background:#F4F7FC;border:1px solid rgba(212,175,55,0.55);border-radius:10px;display:flex;align-items:center;gap:9px;cursor:pointer;">
                 <input type="checkbox" id="bookPaidSurvey" />
-                <span style="font-size:12.5px;color:#92400E;font-weight:600;">ยินดีจ่ายค่าบริการ/ค่าซ่อมแซม</span>
+                <span style="font-size:12.5px;color:#13294E;font-weight:600;line-height:1.4;">ยินดีจ่ายค่าบริการ/ค่าซ่อมแซม</span>
               </label>
             </div>
 
