@@ -706,6 +706,31 @@
       </div>
     </div>
 
+    <!-- Modal: Request Reschedule (ลูกค้า / นิติ / ฝ่ายขาย) -->
+    <div id="rescheduleModal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <strong style="color:#13294E;font-size:15px;">ขอเลื่อนเวลานัดหมาย</strong>
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeRescheduleModal()">ปิด</button>
+        </div>
+        <p class="desc" id="reschedMeta" style="margin-bottom:8px;"></p>
+        <label style="margin-top:4px;">เลือกวันที่ใหม่ (ล่วงหน้าอย่างน้อย 1 วัน) *</label>
+        <input type="date" id="reschedDate" />
+        <label>เลือกเวลาใหม่ *</label>
+        <select id="reschedTime">
+          <option value="09:00">09:00–10:00 น.</option>
+          <option value="10:00">10:00–11:00 น.</option>
+          <option value="11:00">11:00–12:00 น.</option>
+          <option value="13:00">13:00–14:00 น.</option>
+          <option value="14:00">14:00–15:00 น.</option>
+          <option value="15:00">15:00–16:00 น.</option>
+        </select>
+        <label>เหตุผลในการขอเลื่อน *</label>
+        <textarea id="reschedReason" placeholder="ระบุเหตุผลในการขอเลื่อนเวลา" style="min-height:70px;"></textarea>
+        <button type="button" class="btn btn-primary" style="margin-top:12px;" onclick="confirmRequesterReschedule()">ยืนยันขอเลื่อนเวลา</button>
+      </div>
+    </div>
+
     <main class="content">
       <!-- 1. REGISTER (แสดงเฉพาะตอนเข้าครั้งแรก) / CUSTOMER INFO -->
       <section id="tab-profile" class="hidden">
@@ -723,11 +748,16 @@
           <div class="section-title" id="infoCardTitle">ข้อมูลลูกค้า</div>
           <p class="desc" id="infoCardDesc">ข้อมูลบ้านที่ผูกกับบัญชี LINE ของคุณ</p>
           <div id="customerInfoRows"></div>
-          <div id="warrantyInfoCard" style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px;">
-            <div class="section-title" style="font-size:14px;margin-bottom:6px;">ข้อมูลการรับประกันบ้าน</div>
-            <div id="warrantyMeta" style="font-size:12px;color:var(--muted);margin-bottom:8px;">ระยะเวลารับประกันมาตรฐานโครงการ สินธานี 14 แกรนดิโอ</div>
-            <div id="warrantyRows" style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;"></div>
-          </div>
+          <details id="warrantyInfoCard" style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px;">
+            <summary style="cursor:pointer;font-size:14px;font-weight:700;color:#13294E;display:flex;align-items:center;justify-content:space-between;list-style:none;">
+              <span>ข้อมูลการรับประกันบ้าน</span>
+              <span style="font-size:12px;color:var(--muted);font-weight:500;">แตะเพื่อดู / ซ่อน ▾</span>
+            </summary>
+            <div style="margin-top:8px;">
+              <div id="warrantyMeta" style="font-size:12px;color:var(--muted);margin-bottom:8px;">ระยะเวลารับประกันมาตรฐานโครงการ สินธานี 14 แกรนดิโอ</div>
+              <div id="warrantyRows" style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;"></div>
+            </div>
+          </details>
           <div id="staffSwitchWrap" class="hidden" style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px;">
             <button type="button" class="btn btn-outline" id="btnToggleStaffProfile" style="font-size:14px;" onclick="toggleStaffPanel('profile')">แก้ไขข้อมูลส่วนตัว</button>
             <div id="staffEditProfileForm" class="hidden" style="margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:#faf8f8;">
@@ -864,12 +894,6 @@
             <select id="salesHouseSelect" class="hidden" onchange="onSalesHouseChange()"></select>
             <div id="salesAcceptInfo" class="hidden" style="margin-top:6px;font-size:12px;color:#13294E;background:#F4F7FC;border:1px solid rgba(212,175,55,0.45);border-radius:10px;padding:7px 10px;"></div>
           </div>
-          <div id="adminUrgentWrap" class="hidden" style="margin-bottom:12px;">
-            <label class="check-row" style="margin:0;padding:8px 10px;background:#FFF8EB;border:1px solid #F2D399;border-radius:10px;">
-              <input type="checkbox" id="bookIsUrgent" />
-              <span style="color:#9A4B00;font-weight:600;font-size:13px;">ติดแท็ก <strong>ด่วน</strong> (Admin จองย้อนหลัง/วันเดียวกันได้)</span>
-            </label>
-          </div>
           <div class="chip-group" id="jobTypeChips">
             <button type="button" class="type-chip selected" onclick="pickJobType(this,'นัดสำรวจ')"><span>นัดสำรวจ</span><span class="type-dot"></span></button>
             <button type="button" class="type-chip" onclick="pickJobType(this,'แจ้งซ่อม')"><span>แจ้งซ่อม</span><span class="type-dot"></span></button>
@@ -923,6 +947,21 @@
         <div class="card" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
           <strong style="font-size:14px;color:var(--primary);" id="casesHeader">ประวัติและสถานะเคส</strong>
           <span style="font-size:11px;color:var(--muted);" id="casesSub"></span>
+        </div>
+        <div id="casesFilterBar" class="card hidden" style="padding:11px 12px;margin-bottom:10px;">
+          <input type="text" id="caseSearchInput" placeholder="ค้นหาแปลงบ้าน / บ้านเลขที่ / เลขที่เคส" oninput="renderCases()" style="min-height:38px;font-size:13.5px;" />
+          <div id="adminExtraFilters" class="hidden" style="display:flex;gap:8px;margin-top:8px;">
+            <select id="caseFilterHouse" onchange="renderCases()" style="min-height:36px;font-size:12.5px;flex:1;">
+              <option value="">บ้านทั้งหมด</option>
+            </select>
+            <select id="caseFilterReporter" onchange="renderCases()" style="min-height:36px;font-size:12.5px;flex:1;">
+              <option value="">ผู้แจ้งทั้งหมด</option>
+              <option value="ลูกค้า">ลูกค้า</option>
+              <option value="นิติ">นิติ</option>
+              <option value="ฝ่ายขาย">ฝ่ายขาย</option>
+              <option value="โครงการ">โครงการ</option>
+            </select>
+          </div>
         </div>
         <div id="casesList"></div>
       </section>
@@ -1063,7 +1102,7 @@
       LIFF_ID: '2013103431-wgficXXd',
     };
 
-    const STATUS_LIST = ['รออนุมัติ','อนุมัติแล้ว','กำลังดำเนินการ','ติดตาม','กำลังซ่อม','แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ยกเลิก'];
+    const STATUS_LIST = ['รออนุมัติ','อนุมัติแล้ว','กำลังดำเนินการ','กำลังซ่อม','แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ยกเลิก','เลื่อนเวลา'];
     const STATUS_BADGE = {
       'รออนุมัติ': 'b-wait', 'อนุมัติแล้ว': 'b-approved', 'กำลังดำเนินการ': 'b-progress',
       'ติดตาม': 'b-follow', 'กำลังซ่อม': 'b-repair', 'แล้วเสร็จแล้ว': 'b-done',
@@ -1213,8 +1252,6 @@
       const showStaffHouse = (state.role === 'นิติ' || state.role === 'ผู้ดูแล' || isSalesRole);
       document.getElementById('staffHouseWrap').classList.toggle('hidden', !showStaffHouse);
       document.getElementById('bookTitle').textContent = showStaffHouse ? (isSalesRole ? 'เลือกประเภทงาน (ฝ่ายขาย)' : 'เลือกประเภทงาน (จองแทน)') : 'เลือกประเภทงาน';
-      const urgentWrap = document.getElementById('adminUrgentWrap');
-      if (urgentWrap) urgentWrap.classList.toggle('hidden', !isAdm);
       const bookHouseInp = document.getElementById('bookHouseNo');
       const salesSel = document.getElementById('salesHouseSelect');
       const salesInfo = document.getElementById('salesAcceptInfo');
@@ -1618,7 +1655,7 @@
           const lbl = document.querySelector('.loading-lbl');
           if (lbl) lbl.textContent = `กำลังเตรียมรูป ${i + 1}/${batch.length}...`;
           try {
-            const dataUrl = await compressImageAsync(batch[i], 800, 0.62);
+            const dataUrl = await compressImageAsync(batch[i], 640, 0.55);
             state.photos.push({ name: batch[i].name || `photo_${Date.now()}_${i + 1}.jpg`, dataUrl });
             renderPhotoPreview();
             updateStickyBar();
@@ -1735,7 +1772,7 @@
     }
 
     async function uploadPhotosInBatches(caseId, photoType, photos, prefix) {
-      const BATCH_SIZE = 5;
+      const BATCH_SIZE = 3;
       const total = photos.length;
       for (let i = 0; i < total; i += BATCH_SIZE) {
         const end = Math.min(i + BATCH_SIZE, total);
@@ -1756,8 +1793,7 @@
       const isSales = (state.role === 'ฝ่ายขาย' || String(state.role).toLowerCase() === 'sales');
       const isAdm = (state.role === 'ผู้ดูแล');
       const paidSurvey = document.getElementById('bookPaidSurvey')?.checked;
-      const isUrgent = isAdm && !!document.getElementById('bookIsUrgent')?.checked;
-      const houseNo = isSales
+            const houseNo = isSales
         ? (document.getElementById('salesHouseSelect')?.value || '').trim()
         : ((state.role === 'นิติ' || isAdm) ? document.getElementById('bookHouseNo').value.trim() : state.houseNo);
       if (isSales && !houseNo) { toast('กรุณาเลือกบ้านรอขาย'); return; }
@@ -1772,7 +1808,7 @@
 
       try {
         showLoading('กำลังบันทึกคำขอ...');
-        const res = await callApi('createBooking', { houseNo, jobType: state.jobType, jobTypeOther, location, description, date: state.selectedDate, startTime: state.selectedSlot, isUrgent });
+        const res = await callApi('createBooking', { houseNo, jobType: state.jobType, jobTypeOther, location, description, date: state.selectedDate, startTime: state.selectedSlot });
         if (state.photos.length > 0) {
           await uploadPhotosInBatches(res.caseId, 'ก่อนซ่อม', state.photos, 'before');
         }
@@ -1880,9 +1916,11 @@
 
     function renderCases() {
       const role = state.role;
+      const isSales = (role === 'ฝ่ายขาย' || String(role).toLowerCase() === 'sales');
       const canSeePhone = (role === 'นิติ' || role === 'ผู้ดูแล');
       const isAdmin = (role === 'ผู้ดูแล');
-      const isProgressStatus = (st) => (st === 'อนุมัติแล้ว' || st === 'กำลังดำเนินการ' || st === 'ติดตาม' || st === 'กำลังซ่อม');
+      const roleLabel = isAdmin ? 'Admin' : (isSales ? 'ฝ่ายขาย' : role);
+      const isProgressStatus = (st) => (st === 'อนุมัติแล้ว' || st === 'กำลังดำเนินการ' || st === 'ติดตาม' || st === 'กำลังซ่อม' || st === 'เลื่อนเวลา');
       const matchFilter = (c, f) => {
         if (f === 'pending') return c.status === 'รออนุมัติ';
         if (f === 'progress') return isProgressStatus(c.status);
@@ -1892,14 +1930,41 @@
       };
       const filterLabels = { pending: 'รออนุมัติ', progress: 'กำลังดำเนินการ', review: 'รอตรวจรับ', done: 'แล้วเสร็จ' };
       const baseCases = role === 'ลูกค้า' ? state.cases.filter(c => c.houseNo === state.houseNo) : state.cases;
-      const curFilter = state.caseFilter || 'all';
-      const visible = (role !== 'ลูกค้า' && curFilter !== 'all') ? baseCases.filter(c => matchFilter(c, curFilter)) : baseCases;
 
-      document.getElementById('casesHeader').textContent = role === 'ลูกค้า' ? `ประวัติเคสบ้าน ${state.houseNo}` : `รายการเคส (${role})`;
+      const fb = document.getElementById('casesFilterBar');
+      const aef = document.getElementById('adminExtraFilters');
+      if (fb) fb.classList.toggle('hidden', role === 'ลูกค้า');
+      if (aef) aef.classList.toggle('hidden', !isAdmin);
+      if (isAdmin) {
+        const hSel = document.getElementById('caseFilterHouse');
+        if (hSel) {
+          const curH = hSel.value;
+          const houses = [...new Set(baseCases.map(c => c.houseNo).filter(Boolean))].sort();
+          hSel.innerHTML = '<option value="">บ้านทั้งหมด</option>' + houses.map(h => `<option value="${h}" ${curH === h ? 'selected' : ''}>บ้าน ${h}</option>`).join('');
+        }
+      }
+
+      const q = (document.getElementById('caseSearchInput')?.value || '').trim().toLowerCase();
+      const fh = isAdmin ? (document.getElementById('caseFilterHouse')?.value || '') : '';
+      const fr = isAdmin ? (document.getElementById('caseFilterReporter')?.value || '') : '';
+
+      const curFilter = state.caseFilter || 'all';
+      let visible = (role !== 'ลูกค้า' && curFilter !== 'all') ? baseCases.filter(c => matchFilter(c, curFilter)) : baseCases;
+      if (role !== 'ลูกค้า' && q) {
+        visible = visible.filter(c =>
+          String(c.lotNo || '').toLowerCase().includes(q) ||
+          String(c.houseNo || '').toLowerCase().includes(q) ||
+          String(c.caseId || '').toLowerCase().includes(q)
+        );
+      }
+      if (fh) visible = visible.filter(c => c.houseNo === fh);
+      if (fr) visible = visible.filter(c => (c.reportedBy || '') === fr);
+
+      document.getElementById('casesHeader').textContent = role === 'ลูกค้า' ? `ประวัติเคสบ้าน ${state.houseNo}` : `รายการเคส (${roleLabel})`;
       if (role !== 'ลูกค้า' && curFilter !== 'all') {
         document.getElementById('casesSub').innerHTML = `${filterLabels[curFilter]} · <a href="javascript:void(0)" onclick="setCaseFilter('all')" style="color:var(--primary);font-weight:600;text-decoration:none;">แสดงทั้งหมด</a>`;
       } else {
-        document.getElementById('casesSub').textContent = role === 'หัวหน้าช่าง' ? 'ซ่อนเบอร์โทรลูกค้า' : '';
+        document.getElementById('casesSub').textContent = isSales ? 'เฉพาะบ้านรอขาย' : '';
       }
 
       const kpiEl = document.getElementById('staffKpi');
@@ -1915,22 +1980,27 @@
       document.getElementById('casesList').innerHTML = visible.map(c => {
         const isLocked = (c.status === 'ตรวจรับงานแล้ว' || c.status === 'ยกเลิก');
         const isCancelled = (c.status === 'ยกเลิก');
+        const canReqActions = !isAdmin && !isLocked && (role === 'ลูกค้า' || role === 'นิติ' || isSales);
         const actionsHtml = isCancelled ? '' : `
           <div class="case-actions">
             ${isAdmin && !isLocked ? `<select class="status-select" data-prev="${c.status}" onchange="adminChangeStatus('${c.caseId}', this.value, this)">${STATUS_LIST.map(st => `<option value="${st}" ${c.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select>` : ''}
             ${isAdmin && !isLocked && c.apptStatus === 'รอยืนยัน' && c.status !== 'ไม่อนุมัติ' ? `<button class="btn btn-ok btn-sm" onclick="adminConfirm('${c.caseId}')">ยืนยันนัดลงปฏิทิน</button>` : ''}
             ${isAdmin && !isLocked ? `<button class="btn btn-outline btn-sm" onclick="openClosureModal('${c.caseId}')">ส่งใบปิดงาน</button>` : ''}
             ${(c.status === 'แล้วเสร็จแล้ว' || c.status === 'ตรวจรับงานแล้ว') ? `<button class="btn btn-ok btn-sm" onclick="openClosure('${c.caseId}')">ดูใบปิดงาน${c.status === 'แล้วเสร็จแล้ว' ? ' & เซ็น' : ''}</button>` : ''}
-            ${role === 'ลูกค้า' && !isLocked ? `<button class="btn btn-danger btn-sm" onclick="cancelCase('${c.caseId}')">ยกเลิกนัด</button>` : ''}
+            ${canReqActions ? `<button class="btn btn-outline btn-sm" onclick="openRescheduleModal('${c.caseId}')">ขอเลื่อนเวลา</button>` : ''}
+            ${canReqActions ? `<button class="btn btn-danger btn-sm" onclick="cancelCase('${c.caseId}')">ยกเลิกนัด</button>` : ''}
           </div>`;
-        const repLabel = c.reportedBy || ((/โครงการ|ผู้ดูแล|SINTHANEE/i.test(c.note || '')) ? 'โครงการ' : ((/นิติ|\bPM\d+/i.test(c.note || '')) ? 'นิติ' : 'ลูกค้า'));
+        const repLabel = c.reportedBy || ((/โครงการ|ผู้ดูแล|SINTHANEE/i.test(c.note || '')) ? 'โครงการ' : ((/ฝ่ายขาย|\bSALE\d+/i.test(c.note || '')) ? 'ฝ่ายขาย' : ((/นิติ|\bPM\d+/i.test(c.note || '')) ? 'นิติ' : 'ลูกค้า')));
         const repCls = repLabel === 'โครงการ' ? 'rt-project' : (repLabel === 'นิติ' ? 'rt-pm' : 'rt-customer');
+        const autoTagHtml = c.urgentTag
+          ? `<span class="badge" style="background:${c.urgentTag === 'ด่วน' ? '#FEF2F2' : '#EEF3FB'};color:${c.urgentTag === 'ด่วน' ? '#B91C1C' : '#13294E'};border:1px solid ${c.urgentTag === 'ด่วน' ? '#FECACA' : '#CBD8EE'};margin-left:4px;">${c.urgentTag}</span>`
+          : '';
         return `
         <div class="card">
           <div class="case-head">
             <div>
-              <div class="case-id">${c.caseId} · บ้าน ${c.houseNo}</div>
-              <div style="font-size:12px;color:var(--muted);">${c.jobType}${c.jobTypeOther ? ' ('+c.jobTypeOther+')' : ''}</div>
+              <div class="case-id">${c.caseId} · บ้าน ${c.houseNo}${autoTagHtml}</div>
+              <div style="font-size:12px;color:var(--muted);">${c.lotNo && role !== 'ลูกค้า' ? 'แปลง ' + c.lotNo + ' · ' : ''}${c.jobType}${c.jobTypeOther ? ' ('+c.jobTypeOther+')' : ''}</div>
             </div>
             <div class="case-head-badges">
               <span class="badge ${STATUS_BADGE[c.status] || 'b-wait'}">${c.status}</span>
@@ -1941,14 +2011,15 @@
             <div><strong>ตำแหน่ง:</strong> ${c.location}</div>
             <div><strong>รายละเอียด:</strong> ${c.description || '-'}</div>
             ${c.date ? `<div><strong>นัดหมาย:</strong> ${formatThaiShort(c.date)} · ${c.startTime}–${c.endTime} น. (${c.apptStatus})</div>` : ''}
-            ${canSeePhone && c.phone ? `<div><strong>เบอร์โทร:</strong> <a href="tel:${c.phone}" style="color:var(--primary);font-weight:600;">${c.phone}</a></div>` : (role === 'หัวหน้าช่าง' ? '<div style="color:var(--muted);font-size:12px;">🔒 ติดต่อลูกค้าผ่านผู้ดูแลหรือนิติเท่านั้น</div>' : '')}
+            ${canSeePhone && c.phone ? `<div><strong>เบอร์โทร:</strong> <a href="tel:${c.phone}" style="color:var(--primary);font-weight:600;">${c.phone}</a></div>` : ''}
+            ${c.rescheduleReason && c.status === 'เลื่อนเวลา' ? `<div style="color:#9A4B00;"><strong>เหตุผลขอเลื่อน:</strong> ${c.rescheduleReason}</div>` : ''}
             ${c.closeMethod ? `<div><strong>วิธีปิดงาน:</strong> ${c.closeMethod}</div>` : ''}
-            ${isCancelled && c.note ? `<div style="color:#b42318;"><strong>${c.note.startsWith('เหตุผล') ? '' : 'หมายเหตุ: '}${c.note}</strong></div>` : ''}
+            ${isCancelled && (c.cancelReason || c.note) ? `<div style="color:#b42318;"><strong>เหตุผลยกเลิก:</strong> ${c.cancelReason || c.note}</div>` : ''}
             <div style="font-size:12px;color:var(--muted);">รูปก่อนซ่อม: ${c.beforePhotoCount || 0} · รูปหลังซ่อม: ${c.afterPhotoCount || 0}</div>
           </div>
           ${actionsHtml}
         </div>`;
-      }).join('') || '<div class="card"><p class="desc">ยังไม่มีรายการเคส</p></div>';
+      }).join('') || '<div class="card"><p class="desc">ยังไม่มีรายการเคสที่ตรงเงื่อนไข</p></div>';
     }
 
     async function adminChangeStatus(id, status, selectEl) {
@@ -1986,15 +2057,63 @@
       const id = state.pendingCancelCaseId;
       const reason = document.getElementById('crReason').value.trim();
       if (!reason) { toast('กรุณาระบุเหตุผลในการยกเลิก'); return; }
+      const isAdmin = (state.role === 'ผู้ดูแล');
       try {
         showLoading('กำลังยกเลิกเคส...');
-        await callApi('adminUpdateCase', { caseId: id, status: 'ยกเลิก', cancelReason: reason });
+        if (isAdmin && state.pendingCancelMode !== 'requester') {
+          await callApi('adminUpdateCase', { caseId: id, status: 'ยกเลิก', cancelReason: reason });
+        } else {
+          const r = await callApi('rescheduleOrCancel', { caseId: id, mode: 'cancel', reason });
+          if (r && r.freedDate) {
+            delete state.slotCache[r.freedDate];
+            if (state.fullDates) state.fullDates.delete(r.freedDate);
+          }
+        }
         state.pendingCancelCaseId = '';
         state.pendingCancelSelectEl = null;
         state.pendingCancelPrevStatus = '';
+        state.pendingCancelMode = '';
         document.getElementById('cancelReasonModal').classList.add('hidden');
         await fetchCases(); renderCases();
         toast('ยกเลิกเคสเรียบร้อยแล้ว');
+      } catch (e) {
+        toast(e.message);
+      } finally { hideLoading(); }
+    }
+
+    function openRescheduleModal(caseId) {
+      state.pendingReschedCaseId = caseId;
+      const c = (state.cases || []).find(x => x.caseId === caseId);
+      const tomorrow = new Date(Date.now() + 86400000);
+      const ymd = tomorrow.toISOString().slice(0, 10);
+      const dEl = document.getElementById('reschedDate');
+      if (dEl) { dEl.min = ymd; dEl.value = ymd; }
+      const rEl = document.getElementById('reschedReason');
+      if (rEl) rEl.value = '';
+      const mEl = document.getElementById('reschedMeta');
+      if (mEl) mEl.textContent = c ? `เคส ${c.caseId} · บ้าน ${c.houseNo}` : `เคส ${caseId}`;
+      document.getElementById('rescheduleModal').classList.remove('hidden');
+    }
+
+    function closeRescheduleModal() {
+      document.getElementById('rescheduleModal').classList.add('hidden');
+      state.pendingReschedCaseId = '';
+    }
+
+    async function confirmRequesterReschedule() {
+      const caseId = state.pendingReschedCaseId;
+      const newDate = document.getElementById('reschedDate').value;
+      const newTime = document.getElementById('reschedTime').value;
+      const reason = document.getElementById('reschedReason').value.trim();
+      if (!newDate || !newTime) { toast('กรุณาเลือกวันและเวลาใหม่'); return; }
+      if (!reason) { toast('กรุณาระบุเหตุผลในการขอเลื่อนเวลา'); return; }
+      try {
+        showLoading('กำลังส่งคำขอเลื่อนเวลา...');
+        await callApi('requesterRequestReschedule', { caseId, newDate, newTime, reason });
+        document.getElementById('rescheduleModal').classList.add('hidden');
+        state.pendingReschedCaseId = '';
+        await fetchCases(); renderCases();
+        toast('ส่งคำขอเลื่อนเวลาเรียบร้อยแล้ว');
       } catch (e) {
         toast(e.message);
       } finally { hideLoading(); }
@@ -2003,24 +2122,14 @@
       try { showLoading('ยืนยันนัดลงปฏิทิน...'); await callApi('adminConfirmAppointment', { caseId: id }); await fetchCases(); renderCases(); toast('อนุมัติและยืนยันนัดแล้ว'); }
       catch (e) { toast(e.message); } finally { hideLoading(); }
     }
-    async function cancelCase(id) {
-      try {
-        showLoading('กำลังยกเลิกนัด...');
-        const r = await callApi('rescheduleOrCancel', { caseId: id, mode: 'cancel' });
-        const target = (state.cases || []).find(c => c.caseId === id);
-        if (target) {
-          target.status = 'ยกเลิก';
-          if (target.appointment) target.appointment.status = 'ยกเลิก';
-        }
-        const freed = (r && r.freedDate) || (target && target.appointment && target.appointment.date) || '';
-        if (freed) {
-          delete state.slotCache[freed];
-          if (state.fullDates) state.fullDates.delete(freed);
-        }
-        renderCases();
-        toast('ยกเลิกนัดแล้ว');
-      } catch (e) { toast(e.message); }
-      finally { hideLoading(); }
+    function cancelCase(id) {
+      state.pendingCancelCaseId = id;
+      state.pendingCancelMode = 'requester';
+      state.pendingCancelSelectEl = null;
+      state.pendingCancelPrevStatus = '';
+      document.getElementById('cancelReasonMeta').textContent = `เคส ${id} — กรุณาระบุเหตุผลในการยกเลิกเพื่อบันทึกในระบบ`;
+      document.getElementById('crReason').value = '';
+      document.getElementById('cancelReasonModal').classList.remove('hidden');
     }
 
     // Admin Closure Modal (Mandatory after-repair photos!)
@@ -2047,7 +2156,7 @@
           const lbl = document.querySelector('.loading-lbl');
           if (lbl) lbl.textContent = `กำลังเตรียมรูป ${i + 1}/${batch.length}...`;
           try {
-            const dataUrl = await compressImageAsync(batch[i], 800, 0.62);
+            const dataUrl = await compressImageAsync(batch[i], 640, 0.55);
             state.adminAfterPhotos.push({ name: batch[i].name || `after_${Date.now()}_${i + 1}.jpg`, dataUrl });
             renderAdminAfterPhotos();
           } catch (err) {
@@ -2589,7 +2698,7 @@
     if (!sel || !info) return;
     const h = (window._sg14SalesHomes || []).find(x => x.houseNo === sel.value);
     if (h) {
-      info.innerHTML = `<strong>สถานะบ้าน:</strong> รอขาย · <strong>แปลง:</strong> ${h.lotNo || '-'} · <strong>วันรับมอบจากฝ่ายขาย:</strong> ${h.salesAcceptDate || '-'}`;
+      info.innerHTML = `<strong>วันรับมอบจากฝ่ายขาย:</strong> ${h.salesAcceptDate || '-'}`;
       info.classList.remove('hidden');
       window.renderWarrantyCard(h.houseNo);
     } else {
@@ -2602,23 +2711,30 @@
     const metaEl = document.getElementById('warrantyMeta');
     if (!rowsEl) return;
     const defaults = [
-      { label: 'งานสถาปัตยกรรม', duration: '1 ปี' },
-      { label: 'งานโครงสร้าง', duration: '5 ปี' },
-      { label: 'หลังคารั่วซึม', duration: '3 ปี' },
-      { label: 'ระบบไฟฟ้า-ประปา', duration: '1 ปี' },
-      { label: 'อุปกรณ์ / สุขภัณฑ์', duration: '3 เดือน' }
+      { label: 'งานสถาปัตย์', durationText: '1 ปี' },
+      { label: 'งานโครงสร้าง', durationText: '5 ปี' },
+      { label: 'หลังคารั่วซึม', durationText: '3 ปี' },
+      { label: 'งานระบบไฟฟ้า/ประปาสุขาภิบาล', durationText: '1 ปี' },
+      { label: 'อุปกรณ์ไฟฟ้า/ประปา', durationText: '3 เดือน' }
     ];
     const renderItems = (items) => {
       rowsEl.innerHTML = items.map(it => {
         const badge = (it.active === true)
-          ? '<span style="color:#15803D;background:#ECFDF3;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;">อยู่ในประกัน</span>'
+          ? '<span style="color:#15803D;background:#ECFDF3;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;">อยู่ในประกัน</span>'
           : (it.active === false
-            ? '<span style="color:#B91C1C;background:#FEF2F2;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;">หมดประกัน</span>'
-            : `<span style="color:#13294E;background:#EEF3FB;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;">${it.duration || '-'}</span>`);
-        const right = it.endDate ? `ถึง ${it.endDate} · ` : '';
-        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 9px;background:#FAFBFD;border:1px solid #E6ECF5;border-radius:9px;">
-          <span style="font-weight:600;color:#1E2A40;">${it.label || it.name}</span>
-          <span style="font-size:11.5px;color:#5A667A;">${right}${badge}</span>
+            ? '<span style="color:#B91C1C;background:#FEF2F2;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;">หมดประกัน</span>'
+            : `<span style="color:#13294E;background:#EEF3FB;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;">${it.durationText || '-'}</span>`);
+        const dur = it.durationText ? it.durationText : '';
+        const exp = it.expiryDate
+          ? (it.active === false ? ` · หมด ${it.expiryDate}` : ` · ถึง ${it.expiryDate}`)
+          : '';
+        const subText = (dur || exp) ? `<div style="font-size:11px;color:#6E6764;margin-top:1px;">${dur}${exp}</div>` : '';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;background:#FAFBFD;border:1px solid #E6ECF5;border-radius:9px;">
+          <div>
+            <div style="font-weight:600;color:#1E2A40;">${it.label || it.name}</div>
+            ${subText}
+          </div>
+          ${badge}
         </div>`;
       }).join('');
     };
@@ -2628,16 +2744,18 @@
       const res = await callApi('getWarrantyInfo', { houseNo });
       if (res && res.ok) {
         if (metaEl) {
-          metaEl.textContent = res.homeStatus === 'รอขาย'
-            ? `สถานะบ้าน: รอขาย · วันรับมอบจากฝ่ายขาย: ${res.salesAcceptDate || '-'}`
-            : `สถานะบ้าน: ${res.homeStatus || 'ส่งมอบแล้ว'} · วันส่งมอบบ้าน: ${(res.warranty && res.warranty.handoverDate) || '-'}`;
+          if (res.homeStatus === 'รอขาย') {
+            metaEl.textContent = `วันรับมอบจากฝ่ายขาย: ${res.salesAcceptDate || '-'} (เริ่มนับวันรับประกันเมื่อเปลี่ยนเป็นส่งมอบแล้ว)`;
+          } else {
+            metaEl.textContent = `สถานะบ้าน: ${res.homeStatus || 'ส่งมอบแล้ว'} · วันส่งมอบบ้าน: ${(res.warranty && res.warranty.handoverDate) || '-'}`;
+          }
         }
         if (res.warranty && Array.isArray(res.warranty.items) && res.warranty.items.length) {
           renderItems(res.warranty.items.map(x => ({
-            label: x.name || x.label,
+            label: x.label || x.name,
             active: x.active,
-            endDate: x.endDate || x.expiresAt || '',
-            duration: x.duration || ''
+            expiryDate: x.expiryDate || x.endDate || x.expiresAt || '',
+            durationText: x.durationText || x.duration || ''
           })));
         }
       }
