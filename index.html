@@ -723,6 +723,11 @@
           <div class="section-title" id="infoCardTitle">ข้อมูลลูกค้า</div>
           <p class="desc" id="infoCardDesc">ข้อมูลบ้านที่ผูกกับบัญชี LINE ของคุณ</p>
           <div id="customerInfoRows"></div>
+          <div id="warrantyInfoCard" style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px;">
+            <div class="section-title" style="font-size:14px;margin-bottom:6px;">ข้อมูลการรับประกันบ้าน</div>
+            <div id="warrantyMeta" style="font-size:12px;color:var(--muted);margin-bottom:8px;">ระยะเวลารับประกันมาตรฐานโครงการ สินธานี 14 แกรนดิโอ</div>
+            <div id="warrantyRows" style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;"></div>
+          </div>
           <div id="staffSwitchWrap" class="hidden" style="margin-top:14px;border-top:1px dashed var(--border);padding-top:12px;">
             <button type="button" class="btn btn-outline" id="btnToggleStaffProfile" style="font-size:14px;" onclick="toggleStaffPanel('profile')">แก้ไขข้อมูลส่วนตัว</button>
             <div id="staffEditProfileForm" class="hidden" style="margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:#faf8f8;">
@@ -854,13 +859,27 @@
           <div class="section-title"><span class="step-num">1</span><span id="bookTitle">เลือกประเภทงาน</span></div>
           <p class="desc">แตะเลือกหัวข้อที่ตรงกับความต้องการของคุณ</p>
           <div id="staffHouseWrap" class="hidden" style="margin-bottom:12px;">
-            <label>บ้านเลขที่ (จองแทนลูกค้า)</label>
-            <input type="text" id="bookHouseNo" placeholder="เช่น 99/1 หรือ 99/2" />
+            <label id="staffHouseLabel">บ้านเลขที่ (จองแทนลูกค้า)</label>
+            <input type="text" id="bookHouseNo" placeholder="เช่น 298/1 หรือ 298/2" />
+            <select id="salesHouseSelect" class="hidden" onchange="onSalesHouseChange()"></select>
+            <div id="salesAcceptInfo" class="hidden" style="margin-top:6px;font-size:12px;color:#13294E;background:#F4F7FC;border:1px solid rgba(212,175,55,0.45);border-radius:10px;padding:7px 10px;"></div>
+          </div>
+          <div id="adminUrgentWrap" class="hidden" style="margin-bottom:12px;">
+            <label class="check-row" style="margin:0;padding:8px 10px;background:#FFF8EB;border:1px solid #F2D399;border-radius:10px;">
+              <input type="checkbox" id="bookIsUrgent" />
+              <span style="color:#9A4B00;font-weight:600;font-size:13px;">ติดแท็ก <strong>ด่วน</strong> (Admin จองย้อนหลัง/วันเดียวกันได้)</span>
+            </label>
           </div>
           <div class="chip-group" id="jobTypeChips">
-            <button type="button" class="type-chip selected" onclick="pickJobType(this,'แจ้งนัดสำรวจ')"><span>แจ้งนัดสำรวจ</span><span class="type-dot"></span></button>
-            <button type="button" class="type-chip" onclick="pickJobType(this,'แจ้งซ่อมงานในประกัน')"><span>แจ้งซ่อมงานในประกัน</span><span class="type-dot"></span></button>
-            <button type="button" class="type-chip" onclick="pickJobType(this,'งานอื่น ๆ')"><span>งานอื่น ๆ (ระบุเอง)</span><span class="type-dot"></span></button>
+            <button type="button" class="type-chip selected" onclick="pickJobType(this,'นัดสำรวจ')"><span>นัดสำรวจ</span><span class="type-dot"></span></button>
+            <button type="button" class="type-chip" onclick="pickJobType(this,'แจ้งซ่อม')"><span>แจ้งซ่อม</span><span class="type-dot"></span></button>
+            <button type="button" class="type-chip" id="chipOtherJob" onclick="pickJobType(this,'อื่นๆ')"><span>อื่นๆ</span><span class="type-dot"></span></button>
+          </div>
+          <div id="outOfWarrantyWrap" class="hidden" style="margin-top:10px;">
+            <label class="check-row" style="margin:0;padding:8px 10px;background:#F5F8FD;border:1px solid rgba(27,57,106,0.22);border-radius:10px;">
+              <input type="checkbox" id="bookPaidSurvey" />
+              <span style="font-size:12.5px;color:#13294E;">ต้องการให้โครงการเข้าสำรวจ หากมีค่าใช้จ่ายยินดีจ่าย</span>
+            </label>
           </div>
           <div id="otherJobWrap" class="hidden">
             <label>ระบุประเภทงาน *</label>
@@ -868,13 +887,13 @@
           </div>
           <label>ตำแหน่งในบ้าน *</label>
           <input type="text" id="bookLocation" placeholder="เช่น ห้องน้ำชั้น 2, ห้องครัว, โรงจอดรถ" />
-          <label>รายละเอียดอาการ</label>
+          <label>รายละเอียดอาการ *</label>
           <textarea id="bookDesc" placeholder="อธิบายสั้น ๆ เพื่อให้ทีมช่างเตรียมอุปกรณ์ได้ถูกต้อง"></textarea>
         </div>
 
         <div class="card">
-          <div class="section-title"><span class="step-num">2</span><span>แนบรูปภาพประกอบ</span><span id="photoCount" style="margin-left:auto;font-size:12px;color:var(--muted);">(0/10)</span></div>
-          <p class="desc">บีบอัดรูปอัตโนมัติบนมือถือเพื่อให้อัปโหลดไวขึ้น</p>
+          <div class="section-title"><span class="step-num">2</span><span>แนบรูปภาพประกอบ *</span><span id="photoCount" style="margin-left:auto;font-size:12px;color:var(--muted);">(0/10)</span></div>
+          <p class="desc">แนบรูปก่อนซ่อมอย่างน้อย 1 รูป (สูงสุด 10 รูป) ระบบบีบอัดอัตโนมัติ</p>
           <div class="upload-row">
             <button type="button" class="upload-btn" onclick="document.getElementById('photoCamInput').click()">📷 ถ่ายรูป</button>
             <button type="button" class="upload-btn" onclick="document.getElementById('photoInput').click()">🖼️ เลือกจากแกลเลอรี</button>
@@ -887,7 +906,7 @@
 
         <div class="card">
           <div class="section-title"><span class="step-num">3</span><span>เลือกวันและเวลา</span></div>
-          <p class="desc" style="margin-bottom:8px;" id="bookingRuleHint">จ.–พฤ. 9–16 น. (พัก 12–13) · ศ. 14–16 น. · ส. 9–16 น. · อา. ปิด · จองภายในวันล่วงหน้าอย่างน้อย 2 ชม.</p>
+          <p class="desc" style="margin-bottom:8px;" id="bookingRuleHint">จ.–พฤ. 9–16 น. (พัก 12–13 · สูงสุด 3) · ศ. 14–16 น. (สูงสุด 2) · ส. 9–16 น. (สูงสุด 4) · อา. ปิด · จองล่วงหน้าอย่างน้อยวันถัดไป</p>
           <div class="date-strip" id="dateStrip"></div>
           <div class="other-date-row">
             <span>หรือเลือกวันที่อื่น:</span>
@@ -969,6 +988,19 @@
               <input type="checkbox" id="acceptCheck" />
               <span>ข้าพเจ้าได้ตรวจสอบรายการที่แจ้งและรูปภาพก่อน–หลังการแก้ไขเรียบร้อยแล้ว ยินยอมตรวจรับงานเคสนี้</span>
             </label>
+            <div id="ratingSection" style="margin:12px 0;padding:11px 12px;background:#FDF9EC;border:1px solid #EBD79A;border-radius:12px;">
+              <label style="margin:0 0 6px;color:#13294E;font-size:13px;">ให้คะแนนความพึงพอใจ (ไม่บังคับ)</label>
+              <div id="starRatingRow" style="display:flex;gap:8px;font-size:26px;cursor:pointer;user-select:none;line-height:1.1;">
+                <span data-star="1" onclick="setRating(1)">☆</span>
+                <span data-star="2" onclick="setRating(2)">☆</span>
+                <span data-star="3" onclick="setRating(3)">☆</span>
+                <span data-star="4" onclick="setRating(4)">☆</span>
+                <span data-star="5" onclick="setRating(5)">☆</span>
+                <span id="starRatingLabel" style="font-size:12px;color:var(--muted);align-self:center;margin-left:4px;">ยังไม่ได้ให้คะแนน</span>
+              </div>
+              <label style="margin:8px 0 4px;font-size:12px;color:#4A4442;">ข้อเสนอแนะเพิ่มเติม (ไม่บังคับ)</label>
+              <textarea id="closureFeedback" placeholder="ติชมการบริการหรือทีมช่างได้ครับ" style="min-height:60px;"></textarea>
+            </div>
             <button class="btn btn-primary" onclick="submitClosureSign()">ยืนยันและเซ็นตรวจรับงาน</button>
           </div>
         </div>
@@ -1050,7 +1082,7 @@
       lineUserId: '', displayName: '', registered: false, role: 'ลูกค้า', houseNo: '',
       customer: null,
       staffProfile: { displayName: '', phone: '', position: '' },
-      caseFilter: 'all', jobType: 'แจ้งนัดสำรวจ', selectedDate: '', selectedSlot: '',
+      caseFilter: 'all', jobType: 'นัดสำรวจ', selectedDate: '', selectedSlot: '',
       photos: [], adminAfterPhotos: [], closureTargetCaseId: '',
       activeClosureCaseId: '', cases: [], blocks: [], slotCache: {}, fullDates: new Set(),
     };
@@ -1156,12 +1188,13 @@
       state.registered = !!prof.registered;
       state.role = prof.role || 'ลูกค้า';
       state.userId = prof.userId || '';
-      state.isStaff = !!prof.isStaff || state.role === 'ผู้ดูแล' || state.role === 'นิติ';
+      state.isStaff = !!prof.isStaff || state.role === 'ผู้ดูแล' || state.role === 'นิติ' || state.role === 'ฝ่ายขาย';
       state.houseNo = prof.houseNo || '';
       state.fullDates = new Set(Array.isArray(prof.fullDates) ? prof.fullDates : []);
       state.customer = prof.customer || null;
 
-      document.getElementById('chipRole').textContent = state.role;
+      const isSalesRole = (state.role === 'ฝ่ายขาย' || String(state.role).toLowerCase() === 'sales');
+      document.getElementById('chipRole').textContent = (state.role === 'ผู้ดูแล') ? 'Admin' : (isSalesRole ? 'ฝ่ายขาย' : state.role);
       document.getElementById('chipHouse').textContent = state.registered
         ? (state.userId || (state.role === 'ลูกค้า' ? ('บ้าน ' + state.houseNo) : 'ทีมงานโครงการ'))
         : 'ยังไม่เข้าสู่ระบบ';
@@ -1177,8 +1210,29 @@
       if (navCal) navCal.classList.toggle('hidden', !isAdm);
       const navBarEl = document.querySelector('.bottom-nav');
       if (navBarEl) navBarEl.classList.toggle('has-6', isAdm);
-      document.getElementById('staffHouseWrap').classList.toggle('hidden', !(state.role === 'นิติ' || state.role === 'ผู้ดูแล'));
-      document.getElementById('bookTitle').textContent = (state.role === 'นิติ' || state.role === 'ผู้ดูแล') ? 'เลือกประเภทงาน (จองแทน)' : 'เลือกประเภทงาน';
+      const showStaffHouse = (state.role === 'นิติ' || state.role === 'ผู้ดูแล' || isSalesRole);
+      document.getElementById('staffHouseWrap').classList.toggle('hidden', !showStaffHouse);
+      document.getElementById('bookTitle').textContent = showStaffHouse ? (isSalesRole ? 'เลือกประเภทงาน (ฝ่ายขาย)' : 'เลือกประเภทงาน (จองแทน)') : 'เลือกประเภทงาน';
+      const urgentWrap = document.getElementById('adminUrgentWrap');
+      if (urgentWrap) urgentWrap.classList.toggle('hidden', !isAdm);
+      const bookHouseInp = document.getElementById('bookHouseNo');
+      const salesSel = document.getElementById('salesHouseSelect');
+      const salesInfo = document.getElementById('salesAcceptInfo');
+      const staffHouseLbl = document.getElementById('staffHouseLabel');
+      const otherChip = document.getElementById('chipOtherJob');
+      if (otherChip) otherChip.classList.toggle('hidden', isSalesRole);
+      if (isSalesRole) {
+        if (staffHouseLbl) staffHouseLbl.textContent = 'เลือกบ้านรอขาย (แสดงเฉพาะบ้านสถานะรอขาย) *';
+        if (bookHouseInp) bookHouseInp.classList.add('hidden');
+        if (salesSel) salesSel.classList.remove('hidden');
+        loadSalesHomesDropdown();
+      } else {
+        if (staffHouseLbl) staffHouseLbl.textContent = 'บ้านเลขที่ (จองแทนลูกค้า)';
+        if (bookHouseInp) bookHouseInp.classList.remove('hidden');
+        if (salesSel) salesSel.classList.add('hidden');
+        if (salesInfo) salesInfo.classList.add('hidden');
+      }
+      renderWarrantyCard(state.houseNo);
       document.getElementById('staffSwitchWrap').classList.toggle('hidden', !state.isStaff);
       document.getElementById('residentStaffHint').classList.toggle('hidden', state.isStaff || !state.registered);
       toggleChangePassForm(false);
@@ -1698,15 +1752,27 @@
     async function submitBooking() {
       const jobTypeOther = document.getElementById('bookJobOther').value.trim();
       const location = document.getElementById('bookLocation').value.trim();
-      const description = document.getElementById('bookDesc').value.trim();
-      const houseNo = (state.role === 'นิติ' || state.role === 'ผู้ดูแล') ? document.getElementById('bookHouseNo').value.trim() : state.houseNo;
+      let description = document.getElementById('bookDesc').value.trim();
+      const isSales = (state.role === 'ฝ่ายขาย' || String(state.role).toLowerCase() === 'sales');
+      const isAdm = (state.role === 'ผู้ดูแล');
+      const paidSurvey = document.getElementById('bookPaidSurvey')?.checked;
+      const isUrgent = isAdm && !!document.getElementById('bookIsUrgent')?.checked;
+      const houseNo = isSales
+        ? (document.getElementById('salesHouseSelect')?.value || '').trim()
+        : ((state.role === 'นิติ' || isAdm) ? document.getElementById('bookHouseNo').value.trim() : state.houseNo);
+      if (isSales && !houseNo) { toast('กรุณาเลือกบ้านรอขาย'); return; }
       if (!location) { toast('กรุณาระบุตำแหน่งในบ้าน'); return; }
-      if (state.jobType === 'งานอื่น ๆ' && !jobTypeOther) { toast('กรุณาระบุประเภทงานอื่น ๆ'); return; }
+      if (!description) { toast('กรุณาระบุรายละเอียดอาการ'); return; }
+      if (state.jobType === 'อื่นๆ' && !jobTypeOther) { toast('กรุณาระบุประเภทงานอื่นๆ'); return; }
+      if (state.photos.length < 1) { toast('กรุณาแนบรูปภาพก่อนซ่อมอย่างน้อย 1 รูป'); return; }
       if (!state.selectedDate || !state.selectedSlot) { toast('กรุณาเลือกวันและช่วงเวลา'); return; }
+      if (paidSurvey && state.jobType === 'แจ้งซ่อม') {
+        description += '\n[หมายเหตุ: ต้องการให้โครงการเข้าสำรวจ หากมีค่าใช้จ่ายยินดีจ่าย]';
+      }
 
       try {
         showLoading('กำลังบันทึกคำขอ...');
-        const res = await callApi('createBooking', { houseNo, jobType: state.jobType, jobTypeOther, location, description, date: state.selectedDate, startTime: state.selectedSlot });
+        const res = await callApi('createBooking', { houseNo, jobType: state.jobType, jobTypeOther, location, description, date: state.selectedDate, startTime: state.selectedSlot, isUrgent });
         if (state.photos.length > 0) {
           await uploadPhotosInBatches(res.caseId, 'ก่อนซ่อม', state.photos, 'before');
         }
@@ -2482,6 +2548,102 @@
 
 <script>
   // v2 (v18 Spec) Frontend Configuration & Helpers
+
+  window.SG14_RATING = 0;
+  window.setRating = function(n) {
+    window.SG14_RATING = n;
+    document.querySelectorAll('#starRatingRow [data-star]').forEach(el => {
+      const v = Number(el.getAttribute('data-star'));
+      el.textContent = v <= n ? '★' : '☆';
+      el.style.color = v <= n ? '#D4AF37' : '#B5ADA8';
+    });
+    const lbl = document.getElementById('starRatingLabel');
+    if (lbl) lbl.textContent = n + ' / 5 ดาว';
+  };
+
+  window.loadSalesHomesDropdown = async function() {
+    const sel = document.getElementById('salesHouseSelect');
+    const info = document.getElementById('salesAcceptInfo');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">กำลังโหลดบ้านรอขาย...</option>';
+    try {
+      const res = await callApi('getSalesHomes');
+      const homes = res.homes || [];
+      window._sg14SalesHomes = homes;
+      if (!homes.length) {
+        sel.innerHTML = '<option value="">ไม่พบบ้านสถานะรอขาย</option>';
+        if (info) info.classList.add('hidden');
+        return;
+      }
+      sel.innerHTML = '<option value="">-- เลือกบ้านรอขาย --</option>' +
+        homes.map(h => `<option value="${h.houseNo}">${h.houseNo}${h.lotNo ? ' (' + h.lotNo + ')' : ''}</option>`).join('');
+      if (info) info.classList.add('hidden');
+    } catch (e) {
+      sel.innerHTML = '<option value="">โหลดรายการไม่สำเร็จ</option>';
+    }
+  };
+
+  window.onSalesHouseChange = function() {
+    const sel = document.getElementById('salesHouseSelect');
+    const info = document.getElementById('salesAcceptInfo');
+    if (!sel || !info) return;
+    const h = (window._sg14SalesHomes || []).find(x => x.houseNo === sel.value);
+    if (h) {
+      info.innerHTML = `<strong>สถานะบ้าน:</strong> รอขาย · <strong>แปลง:</strong> ${h.lotNo || '-'} · <strong>วันรับมอบจากฝ่ายขาย:</strong> ${h.salesAcceptDate || '-'}`;
+      info.classList.remove('hidden');
+      window.renderWarrantyCard(h.houseNo);
+    } else {
+      info.classList.add('hidden');
+    }
+  };
+
+  window.renderWarrantyCard = async function(houseNo) {
+    const rowsEl = document.getElementById('warrantyRows');
+    const metaEl = document.getElementById('warrantyMeta');
+    if (!rowsEl) return;
+    const defaults = [
+      { label: 'งานสถาปัตยกรรม', duration: '1 ปี' },
+      { label: 'งานโครงสร้าง', duration: '5 ปี' },
+      { label: 'หลังคารั่วซึม', duration: '3 ปี' },
+      { label: 'ระบบไฟฟ้า-ประปา', duration: '1 ปี' },
+      { label: 'อุปกรณ์ / สุขภัณฑ์', duration: '3 เดือน' }
+    ];
+    const renderItems = (items) => {
+      rowsEl.innerHTML = items.map(it => {
+        const badge = (it.active === true)
+          ? '<span style="color:#15803D;background:#ECFDF3;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;">อยู่ในประกัน</span>'
+          : (it.active === false
+            ? '<span style="color:#B91C1C;background:#FEF2F2;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;">หมดประกัน</span>'
+            : `<span style="color:#13294E;background:#EEF3FB;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;">${it.duration || '-'}</span>`);
+        const right = it.endDate ? `ถึง ${it.endDate} · ` : '';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 9px;background:#FAFBFD;border:1px solid #E6ECF5;border-radius:9px;">
+          <span style="font-weight:600;color:#1E2A40;">${it.label || it.name}</span>
+          <span style="font-size:11.5px;color:#5A667A;">${right}${badge}</span>
+        </div>`;
+      }).join('');
+    };
+    renderItems(defaults);
+    if (!houseNo) return;
+    try {
+      const res = await callApi('getWarrantyInfo', { houseNo });
+      if (res && res.ok) {
+        if (metaEl) {
+          metaEl.textContent = res.homeStatus === 'รอขาย'
+            ? `สถานะบ้าน: รอขาย · วันรับมอบจากฝ่ายขาย: ${res.salesAcceptDate || '-'}`
+            : `สถานะบ้าน: ${res.homeStatus || 'ส่งมอบแล้ว'} · วันส่งมอบบ้าน: ${(res.warranty && res.warranty.handoverDate) || '-'}`;
+        }
+        if (res.warranty && Array.isArray(res.warranty.items) && res.warranty.items.length) {
+          renderItems(res.warranty.items.map(x => ({
+            label: x.name || x.label,
+            active: x.active,
+            endDate: x.endDate || x.expiresAt || '',
+            duration: x.duration || ''
+          })));
+        }
+      }
+    } catch (e) { /* keep standard durations */ }
+  };
+
   window.SG14_V2 = {
     version: 'v2.0',
     engineerName: 'สุวัฏชัย ปงเมฆ',
