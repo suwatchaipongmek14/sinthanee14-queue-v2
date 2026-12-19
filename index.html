@@ -2259,6 +2259,7 @@
             ${isAdmin && !isLocked && c.apptStatus === 'รอยืนยัน' && c.status !== 'ไม่อนุมัติ' ? `<button class="btn btn-ok btn-sm" onclick="adminConfirm('${c.caseId}')">ยืนยันนัดลงปฏิทิน</button>` : ''}
             ${isAdmin && !isLocked ? `<button class="btn btn-outline btn-sm" onclick="openClosureModal('${c.caseId}')">ส่งใบปิดงาน</button>` : ''}
             ${(c.status === 'แล้วเสร็จแล้ว' || c.status === 'ตรวจรับงานแล้ว') ? `<button class="btn btn-ok btn-sm" onclick="openClosure('${c.caseId}')">ดูใบปิดงาน${c.status === 'แล้วเสร็จแล้ว' ? ' & เซ็น' : ''}</button>` : ''}
+            ${canReqActions && c.status === 'เลื่อนเวลา' && c.proposedDate && c.proposedTime ? `<button class="btn btn-ok btn-sm" onclick="acceptProposedReschedule('${c.caseId}')">ยืนยันเวลาใหม่</button>` : ''}
             ${canReqActions ? `<button class="btn btn-outline btn-sm" onclick="openRescheduleModal('${c.caseId}')">ขอเลื่อนเวลา</button>` : ''}
             ${canReqActions ? `<button class="btn btn-danger btn-sm" onclick="cancelCase('${c.caseId}')">ยกเลิกนัด</button>` : ''}
           </div>`;
@@ -2303,6 +2304,13 @@
         document.getElementById('cancelReasonMeta').textContent = `เคส ${id} — กรุณาระบุเหตุผลในการยกเลิกเพื่อบันทึกในระบบ`;
         document.getElementById('crReason').value = '';
         document.getElementById('cancelReasonModal').classList.remove('hidden');
+        return;
+      }
+      if (status === 'เลื่อนเวลา') {
+        state.pendingReschedMode = 'admin';
+        state.pendingReschedSelectEl = selectEl || null;
+        state.pendingReschedPrevStatus = selectEl ? (selectEl.getAttribute('data-prev') || '') : '';
+        openRescheduleModal(id, 'admin');
         return;
       }
       try {
@@ -2438,15 +2446,21 @@
       renderReschedSlots();
     }
 
-    function openRescheduleModal(caseId) {
+    function openRescheduleModal(caseId, mode) {
       state.pendingReschedCaseId = caseId;
+      state.pendingReschedMode = mode || (state.role === 'ผู้ดูแล' ? 'admin' : 'requester');
+      if (state.pendingReschedMode !== 'admin') {
+        state.pendingReschedSelectEl = null;
+        state.pendingReschedPrevStatus = '';
+      }
       state.reschedDate = '';
       state.reschedSlot = '';
       const c = (state.cases || []).find(x => x.caseId === caseId);
       const rEl = document.getElementById('reschedReason');
       if (rEl) rEl.value = '';
       const mEl = document.getElementById('reschedMeta');
-      if (mEl) mEl.textContent = c ? `เคส ${c.caseId} · บ้าน ${c.houseNo}` : `เคส ${caseId}`;
+      const titleSuffix = state.pendingReschedMode === 'admin' ? ' (เลือกวัน-เวลาใหม่ส่งกลับให้ลูกค้า)' : '';
+      if (mEl) mEl.textContent = (c ? `เคส ${c.caseId} · บ้าน ${c.houseNo}` : `เคส ${caseId}`) + titleSuffix;
       document.getElementById('reschedDate').value = '';
       document.getElementById('reschedTime').value = '';
       document.getElementById('reschedSlotGrid').innerHTML = '';
@@ -2460,7 +2474,13 @@
 
     function closeRescheduleModal() {
       document.getElementById('rescheduleModal').classList.add('hidden');
+      if (state.pendingReschedSelectEl && state.pendingReschedPrevStatus) {
+        state.pendingReschedSelectEl.value = state.pendingReschedPrevStatus;
+      }
       state.pendingReschedCaseId = '';
+      state.pendingReschedMode = '';
+      state.pendingReschedSelectEl = null;
+      state.pendingReschedPrevStatus = '';
     }
 
     async function confirmRequesterReschedule() {
@@ -2470,14 +2490,34 @@
       const reason = document.getElementById('reschedReason').value.trim();
       if (!newDate || !newTime) { toast('กรุณาเลือกวันและช่วงเวลาที่ว่าง'); return; }
       if (!reason) { toast('กรุณาระบุเหตุผลในการขอเลื่อนเวลา'); return; }
+      const isAdmMode = (state.pendingReschedMode === 'admin');
       try {
-        showLoading('กำลังส่งคำขอเลื่อนเวลา...');
-        await callApi('requesterRequestReschedule', { caseId, newDate, newTime, reason });
+        showLoading(isAdmMode ? 'กำลังส่งวัน-เวลาใหม่ให้ลูกค้า...' : 'กำลังส่งคำขอเลื่อนเวลา...');
+        if (isAdmMode) {
+          await callApi('adminRequestReschedule', { caseId, proposedDate: newDate, proposedTime: newTime, reason });
+        } else {
+          await callApi('requesterRequestReschedule', { caseId, newDate, newTime, reason });
+        }
         document.getElementById('rescheduleModal').classList.add('hidden');
         state.pendingReschedCaseId = '';
+        state.pendingReschedMode = '';
+        state.pendingReschedSelectEl = null;
+        state.pendingReschedPrevStatus = '';
         state.slotCache = {};
         await fetchCases(); renderCases();
-        toast('ส่งคำขอเลื่อนเวลาเรียบร้อยแล้ว');
+        toast(isAdmMode ? 'ส่งวัน-เวลาใหม่ให้ลูกค้าเรียบร้อยแล้ว' : 'ส่งคำขอเลื่อนเวลาเรียบร้อยแล้ว');
+      } catch (e) {
+        toast(e.message);
+      } finally { hideLoading(); }
+    }
+
+    async function acceptProposedReschedule(caseId) {
+      try {
+        showLoading('กำลังยืนยันเวลานัดใหม่...');
+        await callApi('customerRespondReschedule', { caseId, acceptProposed: true });
+        state.slotCache = {};
+        await fetchCases(); renderCases();
+        toast('ยืนยันวัน-เวลานัดใหม่เรียบร้อยแล้ว');
       } catch (e) {
         toast(e.message);
       } finally { hideLoading(); }
