@@ -107,7 +107,7 @@
     /* Forms */
     label { display: block; font-size: 13px; font-weight: 600; margin: 13px 0 6px; color: #2D2726; }
     label:first-child { margin-top: 0; }
-    input[type="text"], input[type="password"], input[type="tel"], input[type="date"], select, textarea {
+    input[type="text"], input[type="password"], input[type="tel"], input[type="date"], input[type="number"], input[type="url"], input[type="email"], select, textarea {
       width: 100%; min-height: 46px; padding: 10px 14px;
       border: 1.5px solid var(--input-border); border-radius: var(--radius-sm);
       font-family: inherit; font-size: 15.5px; background: #FFFEFE; color: var(--text);
@@ -337,12 +337,13 @@
       padding-bottom: 14px;
     }
     .sig-wrap.has-ink .sig-placeholder { opacity: 0; }
-    canvas#sigCanvas {
+    canvas#sigCanvas, canvas#qtSigCanvas, canvas#engSigCanvas {
       position: relative; z-index: 2;
-      width: 100%; height: 200px; display: block;
+      width: 100%; height: 100%; display: block;
       touch-action: none; -webkit-user-select: none; user-select: none;
       cursor: crosshair;
     }
+    canvas#sigCanvas { height: 200px; }
     .check-row { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0; font-size: 13px; line-height: 1.5; color: var(--text-sub); }
     .check-row input { width: 20px; height: 20px; margin-top: 2px; flex: 0 0 auto; accent-color: var(--primary); }
 
@@ -745,8 +746,9 @@
         <label>ราคาประมาณการงานแก้ไข (บาท) *</label>
         <input type="number" id="qtPrice" min="0" step="1" placeholder="เช่น 4500" inputmode="numeric" />
         <label>แนบไฟล์ใบเสนอราคา (PDF)</label>
-        <input type="file" id="qtPdfFile" accept="application/pdf" onchange="handleQuotationPdfSelect(event)" />
-        <div id="qtPdfName" style="font-size:12px;color:#13294E;margin-top:4px;"></div>
+        <label for="qtPdfFile" class="btn btn-outline" style="margin:0;cursor:pointer;width:100%;font-size:14px;">เลือกไฟล์ PDF ใบเสนอราคา</label>
+        <input type="file" id="qtPdfFile" accept="application/pdf" class="hidden" onchange="handleQuotationPdfSelect(event)" />
+        <div id="qtPdfName" style="font-size:12.5px;color:#13294E;margin-top:5px;"></div>
         <label>หรือวางลิงก์ใบเสนอราคา (URL ถ้ามี)</label>
         <input type="url" id="qtUrl" placeholder="https://drive.google.com/..." />
         <label>สรุปผลสำรวจ / หมายเหตุเพิ่มเติม (ไม่บังคับ)</label>
@@ -758,16 +760,24 @@
       </div>
     </div>
 
-    <!-- Modal: Customer Sign Quotation (เลือกช่างโครงการ) -->
+    <!-- Modal: Customer Sign Quotation (ตกลงแก้ไข + ล็อคคิวช่าง) -->
     <div id="quotationSignModal" class="modal-backdrop hidden">
-      <div class="modal-sheet">
+      <div class="modal-sheet" style="max-height:90vh;overflow-y:auto;">
         <div class="section-title" style="justify-content:space-between;">
-          <span>ยืนยันใบเสนอราคา (เลือกช่างโครงการ)</span>
+          <span>ยืนยันใบเสนอราคา (ตกลงแก้ไข)</span>
           <button type="button" class="btn btn-outline btn-sm" onclick="closeQuotationSignModal()">ปิด</button>
         </div>
         <p class="desc" id="qtSignMeta"></p>
         <div id="qtSignSummary" style="background:#F4F7FC;border:1px solid rgba(212,175,55,0.55);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px;"></div>
-        <label>ลายเซ็นยืนยันการว่าจ้างช่างโครงการ *</label>
+        <label>เลือกวันนัดคิวช่างเข้าแก้ไข *</label>
+        <div class="date-strip" id="qtDateStrip"></div>
+        <div style="margin-top:6px;">
+          <input type="date" id="qtApptDate" onchange="selectQtDate(this.value, true)" />
+          <input type="hidden" id="qtApptTime" />
+        </div>
+        <label style="margin-top:10px;">เลือกช่วงเวลาว่าง * <span id="qtSlotNotice" style="font-weight:500;"></span></label>
+        <div class="slot-grid" id="qtSlotGrid"></div>
+        <label style="margin-top:10px;">ลายเซ็นยืนยันตกลงแก้ไข *</label>
         <div class="sig-wrap" id="qtSigWrap" style="height:140px;">
           <div class="sig-placeholder" id="qtSigPlaceholder">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
@@ -780,7 +790,24 @@
         </div>
         <div style="display:flex;gap:8px;margin-top:12px;">
           <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeQuotationSignModal()">ยกเลิก</button>
-          <button type="button" class="btn btn-primary" style="flex:1;" onclick="confirmCustomerQuotationSign()">เซ็นยืนยันเลือกช่างโครงการ</button>
+          <button type="button" class="btn btn-primary" style="flex:1;" onclick="confirmCustomerQuotationSign()">ตกลงแก้ไข & นัดคิวช่าง</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Customer Request Quotation Revision (ขอปรับแก้รายการ) -->
+    <div id="quotationReviseModal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="section-title" style="justify-content:space-between;">
+          <span>ขอปรับแก้รายการใบเสนอราคา</span>
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeQuotationReviseModal()">ปิด</button>
+        </div>
+        <p class="desc" id="qtReviseMeta"></p>
+        <label>คำอธิบาย / รายละเอียดที่ต้องการให้ปรับแก้ *</label>
+        <textarea id="qtReviseNote" placeholder="เช่น ขอปรับลดรายการ..., ตรวจสอบราคา..., หรือแก้ไขรายละเอียดงาน (บังคับกรอก)" style="min-height:92px;"></textarea>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeQuotationReviseModal()">ยกเลิก</button>
+          <button type="button" class="btn btn-primary" style="flex:1;" onclick="submitCustomerQuotationRevise()">ส่งคำขอปรับแก้รายการ</button>
         </div>
       </div>
     </div>
@@ -1349,10 +1376,11 @@
       LIFF_ID: '2013103431-wgficXXd',
     };
 
-    const STATUS_LIST = ['รออนุมัติ','อนุมัติแล้ว','กำลังดำเนินการ','รอเสนอราคา','ยืนยันซ่อม (รอนัดคิวช่าง)','กำลังซ่อม','แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ปิดงาน (ลูกค้าดำเนินการเอง)','ยกเลิก','เลื่อนเวลา'];
+    const STATUS_LIST = ['รออนุมัติ','อนุมัติแล้ว','กำลังดำเนินการ','ส่งใบเสนอราคาแล้ว','ขอปรับแก้ใบเสนอราคา','ยืนยันซ่อม (นัดคิวช่างแล้ว)','ยืนยันซ่อม (รอนัดคิวช่าง)','กำลังซ่อม','แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ปิดงาน (ลูกค้าดำเนินการเอง)','ยกเลิก','เลื่อนเวลา'];
     const STATUS_BADGE = {
       'รออนุมัติ': 'b-wait', 'อนุมัติแล้ว': 'b-approved', 'กำลังดำเนินการ': 'b-progress',
-      'ติดตาม': 'b-follow', 'รอเสนอราคา': 'b-follow', 'ยืนยันซ่อม (รอนัดคิวช่าง)': 'b-approved',
+      'ติดตาม': 'b-follow', 'รอเสนอราคา': 'b-follow', 'ส่งใบเสนอราคาแล้ว': 'b-follow',
+      'ขอปรับแก้ใบเสนอราคา': 'b-wait', 'ยืนยันซ่อม (นัดคิวช่างแล้ว)': 'b-approved', 'ยืนยันซ่อม (รอนัดคิวช่าง)': 'b-approved',
       'กำลังซ่อม': 'b-repair', 'แล้วเสร็จแล้ว': 'b-done',
       'ตรวจรับงานแล้ว': 'b-accepted', 'ปิดงานอัตโนมัติ': 'b-accepted', 'ปิดงาน (ลูกค้าดำเนินการเอง)': 'b-accepted',
       'ยกเลิก': 'b-cancel', 'เลื่อนเวลา': 'b-wait',
@@ -2573,7 +2601,7 @@
       const canSeePhone = (role === 'นิติ' || role === 'ผู้ดูแล');
       const isAdmin = (role === 'ผู้ดูแล');
       const roleLabel = isAdmin ? 'Admin' : (isSales ? 'ฝ่ายขาย' : role);
-      const isProgressStatus = (st) => (st === 'อนุมัติแล้ว' || st === 'กำลังดำเนินการ' || st === 'ติดตาม' || st === 'รอเสนอราคา' || st === 'ยืนยันซ่อม (รอนัดคิวช่าง)' || st === 'กำลังซ่อม' || st === 'เลื่อนเวลา');
+      const isProgressStatus = (st) => (st === 'อนุมัติแล้ว' || st === 'กำลังดำเนินการ' || st === 'ติดตาม' || st === 'รอเสนอราคา' || st === 'ส่งใบเสนอราคาแล้ว' || st === 'ขอปรับแก้ใบเสนอราคา' || st === 'ยืนยันซ่อม (นัดคิวช่างแล้ว)' || st === 'ยืนยันซ่อม (รอนัดคิวช่าง)' || st === 'กำลังซ่อม' || st === 'เลื่อนเวลา');
       const isClosedDoneStatus = (st) => (st === 'ตรวจรับงานแล้ว' || st === 'ปิดงานอัตโนมัติ' || st === 'ปิดงาน (ลูกค้าดำเนินการเอง)');
       const matchFilter = (c, f) => {
         if (f === 'pending') return c.status === 'รออนุมัติ';
@@ -2635,24 +2663,35 @@
         const isLocked = (c.status === 'ตรวจรับงานแล้ว' || c.status === 'ปิดงานอัตโนมัติ' || c.status === 'ปิดงาน (ลูกค้าดำเนินการเอง)' || c.status === 'ยกเลิก');
         const isCancelled = (c.status === 'ยกเลิก');
         const isApproved = !isLocked && !['รออนุมัติ', 'เลื่อนเวลา', 'ขอเลื่อนคิว', 'ไม่อนุมัติ'].includes(c.status);
-        const isPaidConsent = /ยินดีจ่ายค่าบริการ/.test(c.note || '') || c.status === 'รอเสนอราคา' || c.quotationPrice > 0 || !!c.quotationUrl;
+        const isQuoteSent = (c.status === 'ส่งใบเสนอราคาแล้ว' || c.status === 'รอเสนอราคา');
+        const isQuoteRevise = (c.status === 'ขอปรับแก้ใบเสนอราคา');
+        const isPaidConsent = /ยินดีจ่ายค่าบริการ/.test(c.note || '') || isQuoteSent || isQuoteRevise || c.quotationPrice > 0 || !!c.quotationUrl;
         const canReqActions = !isAdmin && !isLocked && (role === 'ลูกค้า' || role === 'นิติ' || isSales);
-        const hasQuotation = (c.quotationPrice > 0 || !!c.quotationUrl || c.status === 'รอเสนอราคา' || !!c.quotationDecision);
+        const hasQuotation = (c.quotationPrice > 0 || !!c.quotationUrl || isQuoteSent || isQuoteRevise || !!c.quotationDecision || !!c.quotationReviseNote);
         const quotationBoxHtml = hasQuotation ? `
           <div style="margin:8px 0 4px;padding:9px 11px;background:#FDF9EC;border:1px solid #EBD79A;border-radius:10px;font-size:12.5px;">
             <div style="font-weight:700;color:#13294E;">ใบเสนอราคางานแก้ไข</div>
             ${c.quotationPrice > 0 ? `<div>ราคาประมาณการ: <strong>${Number(c.quotationPrice).toLocaleString()} บาท</strong></div>` : ''}
             ${c.quotationUrl ? `<div style="margin-top:2px;"><a href="${c.quotationUrl}" target="_blank" style="color:#13294E;font-weight:700;">เปิดดูไฟล์ใบเสนอราคา (PDF)</a></div>` : ''}
-            ${c.quotationDecision ? `<div style="margin-top:2px;color:#047857;"><strong>ผลการตัดสินใจ:</strong> ${c.quotationDecision}</div>` : ''}
+            ${c.quotationNote ? `<div style="margin-top:2px;color:#475569;"><strong>หมายเหตุโครงการ:</strong> ${c.quotationNote}</div>` : ''}
+            ${c.quotationDecision ? `<div style="margin-top:2px;color:${isQuoteRevise ? '#B45309' : '#047857'};"><strong>ผลการตัดสินใจ:</strong> ${c.quotationDecision}</div>` : ''}
+            ${c.quotationReviseNote ? `<div style="margin-top:5px;padding:6px 8px;background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;color:#991B1B;"><strong>รายการที่ขอปรับแก้:</strong> ${c.quotationReviseNote}</div>` : ''}
           </div>` : '';
+        const canAdminConfirm = isAdmin && !isLocked && (c.apptStatus === 'รอยืนยัน' || c.status === 'รออนุมัติ' || c.status === 'เลื่อนเวลา');
+        const canAdminStartRepair = isAdmin && isApproved && !['กำลังซ่อม', 'ส่งใบเสนอราคาแล้ว', 'รอเสนอราคา', 'ขอปรับแก้ใบเสนอราคา', 'แล้วเสร็จแล้ว'].includes(c.status);
+        const canAdminSendClosure = isAdmin && isApproved && !isQuoteSent && !isQuoteRevise;
+        const canAdminReschedOrCancel = isAdmin && !isLocked && c.status !== 'แล้วเสร็จแล้ว';
         const actionsHtml = isCancelled ? '' : `
           <div class="case-actions">
-            ${isAdmin && !isLocked ? `<select class="status-select" data-prev="${c.status}" onchange="adminChangeStatus('${c.caseId}', this.value, this)">${STATUS_LIST.map(st => `<option value="${st}" ${c.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select>` : ''}
-            ${isAdmin && !isLocked && c.apptStatus === 'รอยืนยัน' && c.status !== 'ไม่อนุมัติ' ? `<button class="btn btn-ok btn-sm" onclick="adminConfirm('${c.caseId}')">ยืนยันนัดลงปฏิทิน</button>` : ''}
-            ${isAdmin && isApproved && isPaidConsent ? `<button class="btn btn-outline btn-sm" onclick="openQuotationModal('${c.caseId}')">ส่งใบเสนอราคา</button>` : ''}
-            ${isAdmin && isApproved ? `<button class="btn btn-outline btn-sm" onclick="openClosureModal('${c.caseId}')">ส่งใบปิดงาน</button>` : ''}
-            ${canReqActions && c.status === 'รอเสนอราคา' ? `<button class="btn btn-primary btn-sm" onclick="openQuotationSignModal('${c.caseId}')">เลือกช่างโครงการ (เซ็นยืนยัน)</button>` : ''}
-            ${canReqActions && c.status === 'รอเสนอราคา' ? `<button class="btn btn-outline btn-sm" onclick="submitCustomerSelfFix('${c.caseId}')">ลูกค้าหาช่างเอง (ปิดงานทันที)</button>` : ''}
+            ${canAdminConfirm ? `<button class="btn btn-ok btn-sm" onclick="adminConfirm('${c.caseId}')">ยืนยันนัดลงปฏิทิน</button>` : ''}
+            ${isAdmin && isApproved && isPaidConsent ? `<button class="btn btn-primary btn-sm" onclick="openQuotationModal('${c.caseId}')">${isQuoteRevise ? 'ส่งใบเสนอราคาฉบับปรับแก้' : (isQuoteSent ? 'แก้ไขใบเสนอราคา' : 'ส่งใบเสนอราคา')}</button>` : ''}
+            ${canAdminStartRepair ? `<button class="btn btn-outline btn-sm" onclick="adminChangeStatus('${c.caseId}', 'กำลังซ่อม')">เริ่มซ่อม</button>` : ''}
+            ${canAdminSendClosure ? `<button class="btn btn-outline btn-sm" onclick="openClosureModal('${c.caseId}')">${c.status === 'แล้วเสร็จแล้ว' ? 'ส่งใบปิดงานใหม่' : 'ส่งใบปิดงาน'}</button>` : ''}
+            ${canAdminReschedOrCancel && !isQuoteSent && !isQuoteRevise ? `<button class="btn btn-outline btn-sm" onclick="adminChangeStatus('${c.caseId}', 'เลื่อนเวลา')">ขอเลื่อนเวลา</button>` : ''}
+            ${canAdminReschedOrCancel ? `<button class="btn btn-danger btn-sm" onclick="adminChangeStatus('${c.caseId}', 'ยกเลิก')">ยกเลิก</button>` : ''}
+            ${canReqActions && isQuoteSent ? `<button class="btn btn-primary btn-sm" onclick="openQuotationSignModal('${c.caseId}')">ตกลงแก้ไข</button>` : ''}
+            ${canReqActions && isQuoteSent ? `<button class="btn btn-outline btn-sm" onclick="openQuotationReviseModal('${c.caseId}')">ขอปรับแก้รายการ</button>` : ''}
+            ${canReqActions && isQuoteSent ? `<button class="btn btn-outline btn-sm" onclick="submitCustomerSelfFix('${c.caseId}')">หาช่างเอง</button>` : ''}
             ${(c.status === 'แล้วเสร็จแล้ว' || c.status === 'ตรวจรับงานแล้ว' || c.status === 'ปิดงานอัตโนมัติ') ? `<button class="btn btn-ok btn-sm" onclick="openClosure('${c.caseId}')">ดูใบปิดงาน${c.status === 'แล้วเสร็จแล้ว' ? ' & เซ็น' : ''}</button>` : ''}
             ${canReqActions && c.status === 'เลื่อนเวลา' && c.proposedDate && c.proposedTime ? `<button class="btn btn-ok btn-sm" onclick="acceptProposedReschedule('${c.caseId}')">ยืนยันเวลาใหม่</button>` : ''}
             ${canReqActions ? `<button class="btn btn-outline btn-sm" onclick="openRescheduleModal('${c.caseId}')">ขอเลื่อนเวลา</button>` : ''}
@@ -2937,7 +2976,7 @@
       eng: { canvasId: 'engSigCanvas', wrapId: 'engSigWrap', inited: false, drawing: false, hasSigned: false, lastPt: null, ptr: null },
       qt:  { canvasId: 'qtSigCanvas',  wrapId: 'qtSigWrap',  inited: false, drawing: false, hasSigned: false, lastPt: null, ptr: null },
     };
-    function resizePadCanvas(key) {
+    function resizePadCanvas(key, forceReset) {
       const pad = extraPads[key];
       const c = document.getElementById(pad.canvasId);
       if (!c) return;
@@ -2945,9 +2984,24 @@
       if (r.width === 0 || r.height === 0) return;
       const dpr = getSigDpr_();
       const tw = Math.round(r.width * dpr), th = Math.round(r.height * dpr);
-      if (c.width === tw && c.height === th) return;
+      if (!forceReset && c.width === tw && c.height === th) {
+        setupSigCtx_(c.getContext('2d'), dpr);
+        return;
+      }
+      let prevData = null;
+      if (!forceReset && pad.hasSigned && c.width > 0 && c.height > 0) {
+        try {
+          prevData = document.createElement('canvas');
+          prevData.width = c.width; prevData.height = c.height;
+          prevData.getContext('2d').drawImage(c, 0, 0);
+        } catch (e) { prevData = null; }
+      }
       c.width = tw; c.height = th;
-      setupSigCtx_(c.getContext('2d'), dpr);
+      const ctx = c.getContext('2d');
+      setupSigCtx_(ctx, dpr);
+      if (prevData) {
+        ctx.drawImage(prevData, 0, 0, prevData.width, prevData.height, 0, 0, r.width, r.height);
+      }
     }
     function initPadEvents(key) {
       const pad = extraPads[key];
@@ -3056,36 +3110,167 @@
       finally { hideLoading(); }
     }
 
+    function renderQtDateStrip() {
+      const strip = document.getElementById('qtDateStrip');
+      if (!strip) return;
+      const todayYmd = toLocalYMD(new Date());
+      const minDate = addWorkingDaysNoSun(todayYmd, 1);
+      const dEl = document.getElementById('qtApptDate');
+      if (dEl) dEl.min = minDate;
+      const start = new Date(minDate + 'T00:00:00');
+      let html = '';
+      for (let i = 0; i < 16; i++) {
+        const d = new Date(start.getTime() + i * 86400000);
+        const ymd = toLocalYMD(d);
+        const dow = d.getDay();
+        const blocked = isDateFullBlocked(ymd);
+        const full = !blocked && dow !== 0 && isDateQuotaFull(ymd);
+        const isClosed = dow === 0 || blocked || full;
+        const sel = state.qtApptDate === ymd && !isClosed ? 'selected' : '';
+        const lbl = dow === 0 ? 'ปิด' : (blocked ? 'งดรับ' : (full ? 'เต็ม' : (dow === 5 ? 'ศ.2คิว' : 'ว่าง')));
+        const cls = isClosed ? (full ? 'closed full' : 'closed') : 'open';
+        html += `<button type="button" class="date-card ${cls} ${sel}" ${isClosed ? 'disabled' : ''} onclick="selectQtDate('${ymd}', false)">
+          <span class="d-dow">${TH_DOW[dow]}</span><span class="d-day">${d.getDate()}</span><span class="d-mon">${TH_MON[d.getMonth()]}</span><span class="d-stat">${lbl}</span></button>`;
+      }
+      strip.innerHTML = html;
+    }
+    async function selectQtDate(ymd, fromPicker) {
+      if (!ymd) return;
+      const todayYmd = toLocalYMD(new Date());
+      const minDate = addWorkingDaysNoSun(todayYmd, 1);
+      if (ymd < minDate) { toast('กรุณาเลือกวันนัดล่วงหน้าอย่างน้อย 1 วัน'); return; }
+      state.qtApptDate = ymd;
+      state.qtApptSlot = '';
+      const dEl = document.getElementById('qtApptDate');
+      const tEl = document.getElementById('qtApptTime');
+      if (dEl) dEl.value = ymd;
+      if (tEl) tEl.value = '';
+      renderQtDateStrip();
+      const notice = document.getElementById('qtSlotNotice');
+      const grid = document.getElementById('qtSlotGrid');
+      if (notice) notice.innerHTML = '<span style="color:var(--muted);">(กำลังเช็กคิวว่าง...)</span>';
+      if (grid) grid.innerHTML = '';
+      try {
+        const res = await callApi('getAvailableSlots', { date: ymd });
+        state.slotCache[ymd] = res;
+        if (state.fullDates) {
+          if (res && res.closed && /เต็ม/.test(res.reason || '')) state.fullDates.add(ymd);
+          else if (res && !res.closed) state.fullDates.delete(ymd);
+        }
+      } catch (e) { toast(e.message); }
+      renderQtDateStrip();
+      renderQtSlots();
+    }
+    function renderQtSlots() {
+      const grid = document.getElementById('qtSlotGrid');
+      const notice = document.getElementById('qtSlotNotice');
+      if (!grid || !notice) return;
+      const r = state.slotCache[state.qtApptDate];
+      if (!r) { grid.innerHTML = ''; notice.textContent = ''; return; }
+      if (r.closed && (!r.slots || r.slots.length === 0)) {
+        grid.innerHTML = '';
+        notice.innerHTML = `<span style="color:var(--danger);">(${r.reason || 'งดรับงาน'})</span>`;
+        return;
+      }
+      const openCount = (r.slots || []).filter(s => s.available).length;
+      notice.innerHTML = openCount > 0
+        ? `<span style="color:var(--ok);">(ว่าง ${r.maxPerDay - r.bookedCount} จาก ${r.maxPerDay} คิว)</span>`
+        : `<span style="color:var(--danger);">(${r.reason || 'ไม่มีช่วงเวลาว่าง'})</span>`;
+      grid.innerHTML = (r.slots || []).map(s => {
+        const endH = ('0' + (Number(s.time.slice(0,2)) + 1)).slice(-2) + ':00';
+        const tag = s.blocked ? ' (งดรับ)' : (s.tooSoon ? ' (จองวันถัดไป)' : (!s.available ? ' (มีนัดแล้ว)' : ''));
+        return `<button type="button" class="slot-btn ${state.qtApptSlot === s.time ? 'selected' : ''}" ${s.available ? '' : 'disabled'} onclick="pickQtSlot('${s.time}')">${s.time}–${endH}${tag}</button>`;
+      }).join('');
+    }
+    function pickQtSlot(h) {
+      state.qtApptSlot = h;
+      const tEl = document.getElementById('qtApptTime');
+      if (tEl) tEl.value = h;
+      renderQtSlots();
+    }
+
     function openQuotationSignModal(caseId) {
       const c = (state.cases || []).find(x => x.caseId === caseId);
       state.quotationSignCaseId = caseId;
+      state.qtApptDate = '';
+      state.qtApptSlot = '';
       document.getElementById('qtSignMeta').textContent = c ? `เคส ${c.caseId} · บ้าน ${c.houseNo}` : `เคส ${caseId}`;
       document.getElementById('qtSignSummary').innerHTML = `
         <div><strong>ราคาประมาณการ:</strong> ${c && c.quotationPrice ? Number(c.quotationPrice).toLocaleString() + ' บาท' : '-'}</div>
-        ${c && c.quotationUrl ? `<div style="margin-top:4px;"><a href="${c.quotationUrl}" target="_blank" style="color:#13294E;font-weight:700;">เปิดดูเอกสารใบเสนอราคา (PDF)</a></div>` : ''}`;
+        ${c && c.quotationUrl ? `<div style="margin-top:4px;"><a href="${c.quotationUrl}" target="_blank" style="color:#13294E;font-weight:700;">เปิดดูเอกสารใบเสนอราคา (PDF)</a></div>` : ''}
+        ${c && c.quotationNote ? `<div style="margin-top:4px;color:#475569;"><strong>หมายเหตุ:</strong> ${c.quotationNote}</div>` : ''}`;
+      document.getElementById('qtApptDate').value = '';
+      document.getElementById('qtApptTime').value = '';
+      document.getElementById('qtSlotGrid').innerHTML = '';
+      document.getElementById('qtSlotNotice').textContent = '';
+      renderQtDateStrip();
       document.getElementById('quotationSignModal').classList.remove('hidden');
       initPadEvents('qt');
       clearPadSig('qt');
-      requestAnimationFrame(() => resizePadCanvas('qt'));
+      requestAnimationFrame(() => resizePadCanvas('qt', true));
+      setTimeout(() => resizePadCanvas('qt', false), 80);
+      const firstDate = addWorkingDaysNoSun(toLocalYMD(new Date()), 1);
+      selectQtDate(firstDate, false);
     }
     function closeQuotationSignModal() {
       document.getElementById('quotationSignModal').classList.add('hidden');
       state.quotationSignCaseId = '';
+      state.qtApptDate = '';
+      state.qtApptSlot = '';
     }
     async function confirmCustomerQuotationSign() {
+      const apptDate = state.qtApptDate || document.getElementById('qtApptDate').value;
+      const startTime = state.qtApptSlot || document.getElementById('qtApptTime').value;
+      if (!apptDate || !startTime) { toast('กรุณาเลือกวันและช่วงเวลานัดคิวช่าง'); return; }
       if (!extraPads.qt.hasSigned) { toast('กรุณาเซ็นชื่อยืนยันใบเสนอราคาในกรอบ'); return; }
       try {
-        showLoading('กำลังบันทึกลายเซ็นยืนยัน...');
+        showLoading('กำลังบันทึกลายเซ็นและล็อคคิวช่าง...');
         const sigB64 = document.getElementById('qtSigCanvas').toDataURL('image/png');
-        await callApi('customerRespondQuotation', { caseId: state.quotationSignCaseId, choice: 'project_team', signatureBase64: sigB64 });
+        await callApi('customerRespondQuotation', {
+          caseId: state.quotationSignCaseId,
+          choice: 'project_team',
+          signatureBase64: sigB64,
+          apptDate,
+          startTime,
+        });
         closeQuotationSignModal();
         await fetchCases(); renderCases();
-        toast('ยืนยันเลือกช่างโครงการเรียบร้อยแล้ว รอ Admin นัดคิวช่าง');
+        toast(`ตกลงแก้ไขและล็อคคิวช่างเรียบร้อยแล้ว (${formatThaiShort(apptDate)} เวลา ${startTime} น.)`);
       } catch (e) { toast(e.message); }
       finally { hideLoading(); }
     }
+
+    function openQuotationReviseModal(caseId) {
+      const c = (state.cases || []).find(x => x.caseId === caseId);
+      state.quotationReviseCaseId = caseId;
+      document.getElementById('qtReviseMeta').textContent = c ? `เคส ${c.caseId} · บ้าน ${c.houseNo}` : `เคส ${caseId}`;
+      document.getElementById('qtReviseNote').value = '';
+      document.getElementById('quotationReviseModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('qtReviseNote').focus(), 60);
+    }
+    function closeQuotationReviseModal() {
+      document.getElementById('quotationReviseModal').classList.add('hidden');
+      state.quotationReviseCaseId = '';
+    }
+    async function submitCustomerQuotationRevise() {
+      const reviseNote = document.getElementById('qtReviseNote').value.trim();
+      if (!reviseNote) { toast('กรุณากรอกคำอธิบายรายละเอียดที่ขอปรับแก้'); return; }
+      try {
+        showLoading('กำลังส่งคำขอปรับแก้รายการ...');
+        await callApi('customerRespondQuotation', {
+          caseId: state.quotationReviseCaseId,
+          choice: 'revise',
+          reviseNote,
+        });
+        closeQuotationReviseModal();
+        await fetchCases(); renderCases();
+        toast('ส่งคำขอปรับแก้รายการให้โครงการเรียบร้อยแล้ว');
+      } catch (e) { toast(e.message); }
+      finally { hideLoading(); }
+    }
+
     async function submitCustomerSelfFix(caseId) {
-      if (!confirm('ยืนยันเลือก "ลูกค้าหาช่างเอง"? ระบบจะปิดงานเคสนี้ทันที')) return;
+      if (!confirm('ยืนยันเลือก "หาช่างเอง"? ระบบจะปิดงานเคสนี้ทันที')) return;
       try {
         showLoading('กำลังบันทึกและปิดงาน...');
         await callApi('customerRespondQuotation', { caseId, choice: 'self_fix' });
@@ -3105,7 +3290,8 @@
       document.getElementById('closureModal').classList.remove('hidden');
       initPadEvents('eng');
       clearPadSig('eng');
-      requestAnimationFrame(() => resizePadCanvas('eng'));
+      requestAnimationFrame(() => resizePadCanvas('eng', true));
+      setTimeout(() => resizePadCanvas('eng', false), 80);
     }
     function closeClosureModal() { document.getElementById('closureModal').classList.add('hidden'); }
     async function handleAdminAfterPhotos(e) {
