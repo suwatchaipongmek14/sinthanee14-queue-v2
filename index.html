@@ -337,6 +337,20 @@
       padding-bottom: 14px;
     }
     .sig-wrap.has-ink .sig-placeholder { opacity: 0; }
+    .jobtype-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+    .jobtype-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      padding: 13px 10px; border-radius: 12px; border: 1.5px solid var(--border);
+      background: #FFFFFF; color: #13294E; font-family: inherit; font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: all 0.16s ease; text-align: center;
+    }
+    .jobtype-btn small { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+    .jobtype-btn.selected {
+      background: linear-gradient(135deg, #13294E 0%, #1F3F73 100%);
+      border-color: #D4AF37; color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(19, 41, 78, 0.22);
+    }
+    .jobtype-btn.selected small { color: rgba(255, 255, 255, 0.85); }
     canvas#sigCanvas, canvas#qtSigCanvas, canvas#engSigCanvas {
       position: relative; z-index: 2;
       width: 100%; height: 100%; display: block;
@@ -1095,11 +1109,17 @@
             <div id="salesAcceptInfo" class="hidden" style="margin-top:6px;font-size:12px;color:#13294E;background:#F4F7FC;border:1px solid rgba(212,175,55,0.45);border-radius:10px;padding:7px 10px;"></div>
           </div>
           <label style="margin-top:4px;">ประเภทงาน *</label>
-          <select id="jobTypeSelect" onchange="onJobTypeChange(this.value)">
-            <option value="">-- เลือกประเภทงาน --</option>
-            <option value="นัดสำรวจ">นัดสำรวจ</option>
-            <option value="แจ้งซ่อม">แจ้งซ่อม</option>
-          </select>
+          <input type="hidden" id="jobTypeSelect" value="" />
+          <div class="jobtype-grid" id="jobTypeBtnGrid">
+            <button type="button" class="jobtype-btn" id="btnJobSurvey" onclick="pickJobType(this, 'นัดสำรวจ')">
+              <span>นัดสำรวจ</span>
+              <small>ตรวจเช็กอาการ / ประเมินหน้างาน</small>
+            </button>
+            <button type="button" class="jobtype-btn" id="btnJobRepair" onclick="pickJobType(this, 'แจ้งซ่อม')">
+              <span>แจ้งซ่อม</span>
+              <small>ส่งช่างเข้าแก้ไขตามหมวดงาน</small>
+            </button>
+          </div>
 
           <div id="bookingWarrantyBox" class="hidden" style="margin-top:10px;padding:10px 12px;background:#F4F7FC;border:1px solid rgba(19,41,78,0.16);border-radius:12px;">
             <div style="font-size:12px;font-weight:700;color:#13294E;margin-bottom:6px;">สถานะการรับประกันบ้าน <span id="bwHouseLbl" style="font-weight:500;color:var(--muted);"></span></div>
@@ -2143,6 +2163,10 @@
 
     function onJobTypeChange(val) {
       state.jobType = val || '';
+      const selEl = document.getElementById('jobTypeSelect');
+      if (selEl) selEl.value = state.jobType;
+      document.getElementById('btnJobSurvey')?.classList.toggle('selected', state.jobType === 'นัดสำรวจ');
+      document.getElementById('btnJobRepair')?.classList.toggle('selected', state.jobType === 'แจ้งซ่อม');
       state.surveySub = '';
       state.repairMode = '';
       state.repairTrade = '';
