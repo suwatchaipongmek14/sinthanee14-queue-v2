@@ -1970,7 +1970,7 @@
       const hint = document.getElementById('bookingRuleHint');
       if (hint) {
         if (isAdmin) {
-          hint.textContent = 'จ.–พฤ. 3 คิว · ศ. 2 คิว · ส. 4 คิว · อา. ปิด · Admin ไม่จำกัดวันเวลา (จองก่อนเวลาในวัน = ด่วน · หลังเวลาจอง = ย้อนหลัง)';
+          hint.textContent = 'จ.–พฤ. 3 คิว · ศ. 2 คิว · ส. 4 คิว · อา. ปิด · Admin ไม่จำกัดวันเวลา (จองในวันหรือเร็วกว่า SLA = ด่วน · หลังเวลาจอง = ย้อนหลัง)';
         } else if (state.jobType === 'แจ้งซ่อม' && state.repairTrade) {
           const sla = getSelectedTradeSlaDays();
           hint.textContent = `${state.repairTrade}: เริ่มเลือกนัดได้ตั้งแต่วันที่ ${formatThaiShort(minDate)} เป็นต้นไป (นับ ${sla} วัน ไม่รวมวันอาทิตย์)`;
@@ -2049,8 +2049,10 @@
         const slotStartMs = new Date(`${state.selectedDate}T${s.time}:00+07:00`).getTime();
         let autoHint = '';
         if (isAdmin && s.available) {
+          const slaDays = (state.jobType === 'แจ้งซ่อม' && state.repairTrade) ? getSelectedTradeSlaDays() : 0;
+          const slaMinDate = slaDays > 0 ? addWorkingDaysNoSun(todayYmd, slaDays) : '';
           if (slotStartMs <= nowMs) autoHint = ' (ย้อนหลัง)';
-          else if (state.selectedDate === todayYmd) autoHint = ' (ด่วน)';
+          else if (state.selectedDate === todayYmd || (slaMinDate && state.selectedDate < slaMinDate)) autoHint = ' (ด่วน)';
         }
         const tag = s.blocked ? ' (งดรับ)' : (s.tooSoon ? ' (จองวันถัดไป)' : (!s.available ? ' (มีนัดแล้ว)' : autoHint));
         return `<button type="button" class="slot-btn ${state.selectedSlot === s.time ? 'selected' : ''}" ${s.available ? '' : 'disabled'} onclick="pickSlot('${s.time}')">${s.time}–${endH}${tag}</button>`;
