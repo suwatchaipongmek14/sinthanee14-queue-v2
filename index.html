@@ -2634,6 +2634,8 @@
       document.getElementById('casesList').innerHTML = visible.map(c => {
         const isLocked = (c.status === 'ตรวจรับงานแล้ว' || c.status === 'ปิดงานอัตโนมัติ' || c.status === 'ปิดงาน (ลูกค้าดำเนินการเอง)' || c.status === 'ยกเลิก');
         const isCancelled = (c.status === 'ยกเลิก');
+        const isApproved = !isLocked && !['รออนุมัติ', 'เลื่อนเวลา', 'ขอเลื่อนคิว', 'ไม่อนุมัติ'].includes(c.status);
+        const isPaidConsent = /ยินดีจ่ายค่าบริการ/.test(c.note || '') || c.status === 'รอเสนอราคา' || c.quotationPrice > 0 || !!c.quotationUrl;
         const canReqActions = !isAdmin && !isLocked && (role === 'ลูกค้า' || role === 'นิติ' || isSales);
         const hasQuotation = (c.quotationPrice > 0 || !!c.quotationUrl || c.status === 'รอเสนอราคา' || !!c.quotationDecision);
         const quotationBoxHtml = hasQuotation ? `
@@ -2647,8 +2649,8 @@
           <div class="case-actions">
             ${isAdmin && !isLocked ? `<select class="status-select" data-prev="${c.status}" onchange="adminChangeStatus('${c.caseId}', this.value, this)">${STATUS_LIST.map(st => `<option value="${st}" ${c.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select>` : ''}
             ${isAdmin && !isLocked && c.apptStatus === 'รอยืนยัน' && c.status !== 'ไม่อนุมัติ' ? `<button class="btn btn-ok btn-sm" onclick="adminConfirm('${c.caseId}')">ยืนยันนัดลงปฏิทิน</button>` : ''}
-            ${isAdmin && !isLocked ? `<button class="btn btn-outline btn-sm" onclick="openQuotationModal('${c.caseId}')">ส่งใบเสนอราคา</button>` : ''}
-            ${isAdmin && !isLocked ? `<button class="btn btn-outline btn-sm" onclick="openClosureModal('${c.caseId}')">ส่งใบปิดงาน</button>` : ''}
+            ${isAdmin && isApproved && isPaidConsent ? `<button class="btn btn-outline btn-sm" onclick="openQuotationModal('${c.caseId}')">ส่งใบเสนอราคา</button>` : ''}
+            ${isAdmin && isApproved ? `<button class="btn btn-outline btn-sm" onclick="openClosureModal('${c.caseId}')">ส่งใบปิดงาน</button>` : ''}
             ${canReqActions && c.status === 'รอเสนอราคา' ? `<button class="btn btn-primary btn-sm" onclick="openQuotationSignModal('${c.caseId}')">เลือกช่างโครงการ (เซ็นยืนยัน)</button>` : ''}
             ${canReqActions && c.status === 'รอเสนอราคา' ? `<button class="btn btn-outline btn-sm" onclick="submitCustomerSelfFix('${c.caseId}')">ลูกค้าหาช่างเอง (ปิดงานทันที)</button>` : ''}
             ${(c.status === 'แล้วเสร็จแล้ว' || c.status === 'ตรวจรับงานแล้ว' || c.status === 'ปิดงานอัตโนมัติ') ? `<button class="btn btn-ok btn-sm" onclick="openClosure('${c.caseId}')">ดูใบปิดงาน${c.status === 'แล้วเสร็จแล้ว' ? ' & เซ็น' : ''}</button>` : ''}
