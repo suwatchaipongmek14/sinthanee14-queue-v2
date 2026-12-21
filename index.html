@@ -375,9 +375,15 @@
     .book-cal-cell.full { background: #FFF8F8; border-color: #F5D0D0; cursor: not-allowed; }
     .book-cal-cell.full .c-day { color: #9CA3AF; }
     .book-cal-cell.full .c-st { background: #FEF2F2; color: #B91C1C; }
-    .book-cal-cell.closed { background: #F5F5F4; border-color: #E7E5E4; cursor: not-allowed; opacity: 0.78; }
+    .book-cal-dow span:first-child { color: #DC2626; }
+    .book-cal-cell.closed { background: #F5F5F4; border-color: #E7E5E4; cursor: not-allowed; opacity: 0.82; }
     .book-cal-cell.closed .c-day { color: #9CA3AF; }
     .book-cal-cell.closed .c-st { background: #E7E5E4; color: #57534E; }
+    .book-cal-cell.past { background: #EDEDEC; border-color: #E2E2E0; cursor: not-allowed; }
+    .book-cal-cell.past .c-day { color: #9CA3AF; }
+    .book-cal-cell.sunday { background: #FEF2F2; border-color: #FECACA; border-top: 3.5px solid #DC2626; cursor: not-allowed; }
+    .book-cal-cell.sunday .c-day { color: #DC2626; }
+    .book-cal-cell.sunday.past-sun { opacity: 0.65; }
     .book-cal-cell.today { border-color: #93C5FD; }
     .book-cal-cell.selected {
       background: linear-gradient(135deg, #13294E 0%, #1F3F73 100%);
@@ -2103,18 +2109,33 @@
         const d = new Date(y, m, day);
         const ymd = toLocalYMD(d);
         const dow = d.getDay();
+        const isSunday = dow === 0;
+        const isPastOrToday = ymd <= todayYmd;
         const blocked = isDateFullBlocked(ymd);
-        const full = !blocked && dow !== 0 && isDateQuotaFull(ymd);
+        const full = !blocked && !isSunday && isDateQuotaFull(ymd);
         const beforeMin = !isAdmin && minDate && ymd < minDate;
-        const isClosed = dow === 0 || blocked || beforeMin;
+        const isClosed = isSunday || blocked || beforeMin || (!isAdmin && isPastOrToday);
         const isDisabled = isAdmin ? false : (isClosed || full);
         const sel = (state.selectedDate === ymd && !isDisabled) ? 'selected' : '';
         const isToday = (ymd === todayYmd) ? 'today' : '';
-        const lbl = isClosed ? 'ปิดรับงาน' : (full ? 'คิวเต็ม' : 'ว่าง');
-        const cls = isClosed ? 'closed' : (full ? 'full' : 'open');
+        let cls = 'open';
+        let lbl = 'ว่าง';
+        if (isSunday) {
+          cls = isPastOrToday ? 'sunday past-sun' : 'sunday';
+          lbl = '';
+        } else if (isPastOrToday) {
+          cls = 'past';
+          lbl = '';
+        } else if (blocked || beforeMin) {
+          cls = 'closed';
+          lbl = 'ปิดรับงาน';
+        } else if (full) {
+          cls = 'full';
+          lbl = 'คิวเต็ม';
+        }
+        const stHtml = lbl ? `<span class="c-st">${lbl}</span>` : '';
         cells += `<button type="button" class="book-cal-cell ${cls} ${sel} ${isToday}" ${isDisabled ? 'disabled' : ''} onclick="selectDate('${ymd}', false)">
-          <span class="c-day">${day}</span>
-          <span class="c-st">${lbl}</span>
+          <span class="c-day">${day}</span>${stHtml}
         </button>`;
       }
 
@@ -2128,6 +2149,7 @@
           <span><i class="book-cal-dot" style="background:#047857;"></i>ว่าง</span>
           <span><i class="book-cal-dot" style="background:#B91C1C;"></i>คิวเต็ม</span>
           <span><i class="book-cal-dot" style="background:#78716C;"></i>ปิดรับงาน</span>
+          <span><i class="book-cal-dot" style="background:#DC2626;border-radius:2px;"></i>วันหยุด (อา.)</span>
         </div>
         <div class="book-cal-dow">
           <span>อา.</span><span>จ.</span><span>อ.</span><span>พ.</span><span>พฤ.</span><span>ศ.</span><span>ส.</span>
