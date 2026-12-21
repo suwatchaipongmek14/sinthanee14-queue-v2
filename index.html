@@ -337,60 +337,111 @@
       padding-bottom: 14px;
     }
     .sig-wrap.has-ink .sig-placeholder { opacity: 0; }
-    .book-cal { margin-top: 6px; }
+    .book-cal {
+      margin-top: 8px; padding: 10px; border-radius: 16px;
+      background: linear-gradient(180deg, #FDFBF7 0%, #FFFFFF 100%);
+      border: 1.2px solid rgba(212, 175, 55, 0.42);
+      box-shadow: 0 4px 14px rgba(19, 41, 78, 0.06);
+    }
     .book-cal-nav {
       display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 8px; gap: 8px;
+      margin-bottom: 10px; gap: 8px; padding: 8px 10px; border-radius: 12px;
+      background: linear-gradient(135deg, #0E1F3D 0%, #193766 55%, #13294E 100%);
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      box-shadow: 0 3px 10px rgba(19, 41, 78, 0.16);
+      position: relative; overflow: hidden;
     }
-    .book-cal-title { font-size: 14.5px; font-weight: 700; color: #13294E; }
+    .book-cal-nav::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at 18% 25%, rgba(243,226,169,0.22) 0%, transparent 45%),
+                  radial-gradient(circle at 84% 75%, rgba(212,175,55,0.2) 0%, transparent 45%);
+    }
+    .book-cal-title-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 1px; z-index: 1;
+    }
+    .book-cal-ny-tag {
+      font-size: 9.5px; font-weight: 700; letter-spacing: 0.4px;
+      color: #F3E2A9; line-height: 1.1;
+    }
+    .book-cal-title {
+      font-size: 15px; font-weight: 700; color: #FFFFFF; line-height: 1.2;
+    }
     .book-cal-btn {
-      width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border);
-      background: #fff; color: #13294E; font-size: 16px; font-weight: 700;
-      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 10px; z-index: 1;
+      border: 1px solid rgba(243, 226, 169, 0.45);
+      background: rgba(255, 255, 255, 0.12); color: #F3E2A9;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.14s ease, transform 0.12s ease;
     }
+    .book-cal-btn:active { transform: scale(0.93); background: rgba(255, 255, 255, 0.22); }
     .book-cal-legend {
-      display: flex; align-items: center; justify-content: center; gap: 12px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
       font-size: 11px; color: var(--muted); margin-bottom: 8px; flex-wrap: wrap;
     }
     .book-cal-legend span { display: inline-flex; align-items: center; gap: 4px; }
     .book-cal-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
     .book-cal-dow {
-      display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px;
-      text-align: center; font-size: 11px; font-weight: 700; color: var(--muted);
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 5px;
+      text-align: center; font-size: 11px; font-weight: 700; color: #475569;
     }
+    .book-cal-dow span:first-child { color: #DC2626; }
     .book-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
     .book-cal-cell {
-      border: 1.2px solid var(--border); border-radius: 10px; background: #fff;
+      border: 1.2px solid #E5E7EB; border-radius: 10px; background: #FFFFFF;
       padding: 5px 2px; min-height: 52px; display: flex; flex-direction: column;
       align-items: center; justify-content: center; gap: 3px; cursor: pointer;
-      font-family: inherit; transition: all 0.14s ease;
+      font-family: inherit; transition: all 0.14s ease; position: relative;
     }
     .book-cal-cell.empty { border: none; background: transparent; cursor: default; pointer-events: none; }
     .book-cal-cell .c-day { font-size: 13.5px; font-weight: 700; color: #13294E; line-height: 1; }
     .book-cal-cell .c-st {
-      font-size: 9px; font-weight: 700; line-height: 1.1; padding: 2px 4px;
+      font-size: 9px; font-weight: 700; line-height: 1.1; padding: 2px 5px;
       border-radius: 999px; white-space: nowrap;
     }
-    .book-cal-cell.open .c-st { background: #ECFDF5; color: #047857; }
-    .book-cal-cell.full { background: #FFF8F8; border-color: #F5D0D0; cursor: not-allowed; }
-    .book-cal-cell.full .c-day { color: #9CA3AF; }
-    .book-cal-cell.full .c-st { background: #FEF2F2; color: #B91C1C; }
-    .book-cal-dow span:first-child { color: #DC2626; }
-    .book-cal-cell.closed { background: #F5F5F4; border-color: #E7E5E4; cursor: not-allowed; opacity: 0.82; }
+    .book-cal-cell.open { border-color: #D8F3E2; background: #FFFFFF; }
+    .book-cal-cell.open:active { transform: scale(0.95); }
+    .book-cal-cell.open .c-st { background: #ECFDF3; color: #22A05B; }
+    .book-cal-cell.full { background: #FEE2E2; border-color: #F87171; cursor: not-allowed; }
+    .book-cal-cell.full .c-day { color: #991B1B; }
+    .book-cal-cell.full .c-st { background: #FFFFFF; color: #DC2626; }
+    .book-cal-cell.closed { background: #F5F5F4; border-color: #E7E5E4; cursor: not-allowed; opacity: 0.85; }
     .book-cal-cell.closed .c-day { color: #9CA3AF; }
     .book-cal-cell.closed .c-st { background: #E7E5E4; color: #57534E; }
     .book-cal-cell.past { background: #EDEDEC; border-color: #E2E2E0; cursor: not-allowed; }
     .book-cal-cell.past .c-day { color: #9CA3AF; }
-    .book-cal-cell.sunday { background: #FEF2F2; border-color: #FECACA; border-top: 3.5px solid #DC2626; cursor: not-allowed; }
+    .book-cal-cell.sunday { background: #EDEDEC; border-color: #E2E2E0; cursor: not-allowed; }
     .book-cal-cell.sunday .c-day { color: #DC2626; }
-    .book-cal-cell.sunday.past-sun { opacity: 0.65; }
-    .book-cal-cell.today { border-color: #93C5FD; }
+    .book-cal-cell.sunday.past-sun .c-day { color: #E06C6C; }
+    .book-cal-cell.today {
+      background: #FBF7EC; border: 1.5px solid #D4AF37;
+      box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.25);
+    }
+    .book-cal-cell.today .c-day { color: #13294E; }
+    .book-cal-cell.today.sunday .c-day { color: #DC2626; }
+    .book-cal-cell.today .c-st { background: #D4AF37; color: #FFFFFF; }
+    .book-cal-cell.ny-special::before {
+      content: '✦'; position: absolute; top: 2px; right: 4px;
+      font-size: 8px; color: #D4AF37; line-height: 1;
+    }
     .book-cal-cell.selected {
       background: linear-gradient(135deg, #13294E 0%, #1F3F73 100%);
-      border-color: #D4AF37; box-shadow: 0 3px 10px rgba(19,41,78,0.22);
+      border-color: #D4AF37; box-shadow: 0 3px 10px rgba(19,41,78,0.26);
     }
     .book-cal-cell.selected .c-day { color: #FFFFFF; }
-    .book-cal-cell.selected .c-st { background: rgba(255,255,255,0.18); color: #FFFFFF; }
+    .book-cal-cell.selected .c-st { background: rgba(243,226,169,0.22); color: #F3E2A9; }
+    .book-cal-footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-top: 9px; padding-top: 8px; border-top: 1px dashed rgba(212,175,55,0.45);
+      font-size: 12px; color: #13294E;
+    }
+    .book-cal-picked { font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
+    .book-cal-picked .ny-star { color: #D4AF37; }
+    .book-cal-jump {
+      border: 1px solid rgba(212,175,55,0.55); background: #FBF7EC; color: #13294E;
+      border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
     .jobtype-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
     .jobtype-btn {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -2072,11 +2123,19 @@
       renderDateStrip();
     }
 
+    function jumpToCurrentCalMonth() {
+      const now = new Date();
+      state.bookCalYear = now.getFullYear();
+      state.bookCalMonth = now.getMonth();
+      renderDateStrip();
+    }
+
     function renderDateStrip() {
       const strip = document.getElementById('dateStrip');
       if (!strip) return;
       const isAdmin = state.role === 'ผู้ดูแล';
-      const todayYmd = toLocalYMD(new Date());
+      const now = new Date();
+      const todayYmd = toLocalYMD(now);
       const minDate = getBookingMinDate();
       const hint = document.getElementById('bookingRuleHint');
       if (hint) {
@@ -2092,7 +2151,7 @@
 
       if (state.bookCalYear === undefined || state.bookCalMonth === undefined) {
         const ref = state.selectedDate ? new Date(state.selectedDate + 'T00:00:00')
-                  : ((!isAdmin && minDate) ? new Date(minDate + 'T00:00:00') : new Date());
+                  : ((!isAdmin && minDate) ? new Date(minDate + 'T00:00:00') : now);
         state.bookCalYear = ref.getFullYear();
         state.bookCalMonth = ref.getMonth();
       }
@@ -2100,6 +2159,7 @@
       const m = state.bookCalMonth;
       const firstDow = new Date(y, m, 1).getDay();
       const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const isCurrentMonth = (y === now.getFullYear() && m === now.getMonth());
 
       let cells = '';
       for (let i = 0; i < firstDow; i++) {
@@ -2110,20 +2170,25 @@
         const ymd = toLocalYMD(d);
         const dow = d.getDay();
         const isSunday = dow === 0;
-        const isPastOrToday = ymd <= todayYmd;
+        const isToday = ymd === todayYmd;
+        const isPast = ymd < todayYmd;
         const blocked = isDateFullBlocked(ymd);
         const full = !blocked && !isSunday && isDateQuotaFull(ymd);
         const beforeMin = !isAdmin && minDate && ymd < minDate;
-        const isClosed = isSunday || blocked || beforeMin || (!isAdmin && isPastOrToday);
+        const isClosed = isSunday || blocked || beforeMin || (!isAdmin && (isPast || isToday));
         const isDisabled = isAdmin ? false : (isClosed || full);
         const sel = (state.selectedDate === ymd && !isDisabled) ? 'selected' : '';
-        const isToday = (ymd === todayYmd) ? 'today' : '';
+        const isNySpecial = (m === 11 && day === 31) || (m === 0 && day === 1);
+
         let cls = 'open';
         let lbl = 'ว่าง';
-        if (isSunday) {
-          cls = isPastOrToday ? 'sunday past-sun' : 'sunday';
+        if (isToday) {
+          cls = isSunday ? 'today sunday' : 'today';
+          lbl = 'วันนี้';
+        } else if (isSunday) {
+          cls = isPast ? 'sunday past-sun' : 'sunday';
           lbl = '';
-        } else if (isPastOrToday) {
+        } else if (isPast) {
           cls = 'past';
           lbl = '';
         } else if (blocked || beforeMin) {
@@ -2133,28 +2198,41 @@
           cls = 'full';
           lbl = 'คิวเต็ม';
         }
+
+        const nyCls = isNySpecial ? 'ny-special' : '';
         const stHtml = lbl ? `<span class="c-st">${lbl}</span>` : '';
-        cells += `<button type="button" class="book-cal-cell ${cls} ${sel} ${isToday}" ${isDisabled ? 'disabled' : ''} onclick="selectDate('${ymd}', false)">
+        cells += `<button type="button" class="book-cal-cell ${cls} ${sel} ${nyCls}" ${isDisabled ? 'disabled' : ''} onclick="selectDate('${ymd}', false)">
           <span class="c-day">${day}</span>${stHtml}
         </button>`;
       }
 
+      const pickedHtml = state.selectedDate
+        ? `<span class="book-cal-picked"><span class="ny-star">✦</span> วันที่เลือก: ${formatThaiShort(state.selectedDate)}</span>`
+        : `<span class="book-cal-picked" style="color:var(--muted);font-weight:500;">แตะวันที่ว่างเพื่อเลือกคิว</span>`;
+      const jumpBtn = !isCurrentMonth
+        ? `<button type="button" class="book-cal-jump" onclick="jumpToCurrentCalMonth()">กลับเดือนนี้</button>`
+        : '';
+
       strip.innerHTML = `
         <div class="book-cal-nav">
           <button type="button" class="book-cal-btn" onclick="changeBookCalMonth(-1)" aria-label="เดือนก่อนหน้า">‹</button>
-          <div class="book-cal-title">${TH_MON_FULL[m]} ${y + 543}</div>
+          <div class="book-cal-title-wrap">
+            <span class="book-cal-ny-tag">✦ สวัสดีปีใหม่ 2570 · Happy New Year ✦</span>
+            <div class="book-cal-title">${TH_MON_FULL[m]} ${y + 543}</div>
+          </div>
           <button type="button" class="book-cal-btn" onclick="changeBookCalMonth(1)" aria-label="เดือนถัดไป">›</button>
         </div>
         <div class="book-cal-legend">
-          <span><i class="book-cal-dot" style="background:#047857;"></i>ว่าง</span>
-          <span><i class="book-cal-dot" style="background:#B91C1C;"></i>คิวเต็ม</span>
-          <span><i class="book-cal-dot" style="background:#78716C;"></i>ปิดรับงาน</span>
-          <span><i class="book-cal-dot" style="background:#DC2626;border-radius:2px;"></i>วันหยุด (อา.)</span>
+          <span><i class="book-cal-dot" style="background:#34C77B;"></i>ว่าง</span>
+          <span><i class="book-cal-dot" style="background:#EF4444;"></i>คิวเต็ม</span>
+          <span><i class="book-cal-dot" style="background:#9CA3AF;"></i>ปิดรับงาน</span>
+          <span><i class="book-cal-dot" style="background:#D4AF37;"></i>วันนี้</span>
         </div>
         <div class="book-cal-dow">
           <span>อา.</span><span>จ.</span><span>อ.</span><span>พ.</span><span>พฤ.</span><span>ศ.</span><span>ส.</span>
         </div>
-        <div class="book-cal-grid">${cells}</div>`;
+        <div class="book-cal-grid">${cells}</div>
+        <div class="book-cal-footer">${pickedHtml}${jumpBtn}</div>`;
     }
 
     async function selectDate(ymd, fromPicker, silent) {
@@ -2196,7 +2274,7 @@
       const r = state.slotCache[state.selectedDate];
       if (!r) { grid.innerHTML = ''; notice.textContent = ''; return; }
       if (r.closed && (!r.slots || r.slots.length === 0)) {
-        grid.innerHTML = ''; notice.innerHTML = `<span style="color:var(--danger);">(${r.reason || 'ปิดรับ'})</span>`; return;
+        grid.innerHTML = ''; notice.innerHTML = `<span style="color:var(--danger);">(${/เต็ม/.test(r.reason || '') ? 'คิวเต็ม' : 'ปิดรับงาน'})</span>`; return;
       }
       const isAdmin = state.role === 'ผู้ดูแล';
       const nowMs = Date.now();
