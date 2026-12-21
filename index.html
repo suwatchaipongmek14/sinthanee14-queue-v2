@@ -337,6 +337,54 @@
       padding-bottom: 14px;
     }
     .sig-wrap.has-ink .sig-placeholder { opacity: 0; }
+    .book-cal { margin-top: 6px; }
+    .book-cal-nav {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 8px; gap: 8px;
+    }
+    .book-cal-title { font-size: 14.5px; font-weight: 700; color: #13294E; }
+    .book-cal-btn {
+      width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border);
+      background: #fff; color: #13294E; font-size: 16px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .book-cal-legend {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      font-size: 11px; color: var(--muted); margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .book-cal-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .book-cal-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+    .book-cal-dow {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px;
+      text-align: center; font-size: 11px; font-weight: 700; color: var(--muted);
+    }
+    .book-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .book-cal-cell {
+      border: 1.2px solid var(--border); border-radius: 10px; background: #fff;
+      padding: 5px 2px; min-height: 52px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px; cursor: pointer;
+      font-family: inherit; transition: all 0.14s ease;
+    }
+    .book-cal-cell.empty { border: none; background: transparent; cursor: default; pointer-events: none; }
+    .book-cal-cell .c-day { font-size: 13.5px; font-weight: 700; color: #13294E; line-height: 1; }
+    .book-cal-cell .c-st {
+      font-size: 9px; font-weight: 700; line-height: 1.1; padding: 2px 4px;
+      border-radius: 999px; white-space: nowrap;
+    }
+    .book-cal-cell.open .c-st { background: #ECFDF5; color: #047857; }
+    .book-cal-cell.full { background: #FFF8F8; border-color: #F5D0D0; cursor: not-allowed; }
+    .book-cal-cell.full .c-day { color: #9CA3AF; }
+    .book-cal-cell.full .c-st { background: #FEF2F2; color: #B91C1C; }
+    .book-cal-cell.closed { background: #F5F5F4; border-color: #E7E5E4; cursor: not-allowed; opacity: 0.78; }
+    .book-cal-cell.closed .c-day { color: #9CA3AF; }
+    .book-cal-cell.closed .c-st { background: #E7E5E4; color: #57534E; }
+    .book-cal-cell.today { border-color: #93C5FD; }
+    .book-cal-cell.selected {
+      background: linear-gradient(135deg, #13294E 0%, #1F3F73 100%);
+      border-color: #D4AF37; box-shadow: 0 3px 10px rgba(19,41,78,0.22);
+    }
+    .book-cal-cell.selected .c-day { color: #FFFFFF; }
+    .book-cal-cell.selected .c-st { background: rgba(255,255,255,0.18); color: #FFFFFF; }
     .jobtype-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
     .jobtype-btn {
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -1218,12 +1266,9 @@
 
         <div class="card">
           <div class="section-title"><span class="step-num">3</span><span>เลือกวันและเวลา</span></div>
-          <p class="desc" style="margin-bottom:8px;" id="bookingRuleHint">จ.–พฤ. 9–16 น. (พัก 12–13 · สูงสุด 3) · ศ. 14–16 น. (สูงสุด 2) · ส. 9–16 น. (สูงสุด 4) · อา. ปิด · จองล่วงหน้าอย่างน้อยวันถัดไป</p>
-          <div class="date-strip" id="dateStrip"></div>
-          <div class="other-date-row">
-            <span>หรือเลือกวันที่อื่น:</span>
-            <input type="date" id="bookDate" onchange="selectDate(this.value, true)" />
-          </div>
+          <p class="desc" style="margin-bottom:8px;" id="bookingRuleHint">แตะเลือกวันที่ว่างจากปฏิทินด้านล่าง · จองล่วงหน้าอย่างน้อย 1 วัน (วันอาทิตย์ปิดรับงาน)</p>
+          <div class="book-cal" id="dateStrip"></div>
+          <input type="hidden" id="bookDate" />
           <label style="margin-top:14px;">ช่วงเวลาที่ว่าง <span id="slotNotice" style="font-weight:500;font-size:12px;"></span></label>
           <div id="slotGrid" class="slot-grid"></div>
         </div>
@@ -2008,42 +2053,86 @@
       return addWorkingDaysNoSun(todayYmd, getSelectedTradeSlaDays());
     }
 
+    const TH_MON_FULL = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+    function changeBookCalMonth(delta) {
+      const now = new Date();
+      let y = state.bookCalYear || now.getFullYear();
+      let m = (state.bookCalMonth !== undefined) ? state.bookCalMonth : now.getMonth();
+      m += delta;
+      if (m < 0) { m = 11; y--; }
+      if (m > 11) { m = 0; y++; }
+      state.bookCalYear = y;
+      state.bookCalMonth = m;
+      renderDateStrip();
+    }
+
     function renderDateStrip() {
       const strip = document.getElementById('dateStrip');
+      if (!strip) return;
       const isAdmin = state.role === 'ผู้ดูแล';
       const todayYmd = toLocalYMD(new Date());
       const minDate = getBookingMinDate();
-      const picker = document.getElementById('bookDate');
-      if (picker) picker.min = minDate;
       const hint = document.getElementById('bookingRuleHint');
       if (hint) {
         if (isAdmin) {
-          hint.textContent = 'จ.–พฤ. 3 คิว · ศ. 2 คิว · ส. 4 คิว · อา. ปิด · Admin ไม่จำกัดวันเวลา (จองในวันหรือเร็วกว่า SLA = ด่วน · หลังเวลาจอง = ย้อนหลัง)';
+          hint.textContent = 'แตะเลือกวันที่จากปฏิทินด้านล่าง · อาทิตย์ปิดรับงาน (Admin จองในวันหรือเร็วกว่า SLA = ด่วน · หลังเวลาจอง = ย้อนหลัง)';
         } else if (state.jobType === 'แจ้งซ่อม' && state.repairTrade) {
           const sla = getSelectedTradeSlaDays();
           hint.textContent = `${state.repairTrade}: เริ่มเลือกนัดได้ตั้งแต่วันที่ ${formatThaiShort(minDate)} เป็นต้นไป (นับ ${sla} วัน ไม่รวมวันอาทิตย์)`;
         } else {
-          hint.textContent = 'จ.–พฤ. 9–16 น. (พัก 12–13 · สูงสุด 3) · ศ. 14–16 น. (สูงสุด 2) · ส. 9–16 น. (สูงสุด 4) · อา. ปิด · จองล่วงหน้าอย่างน้อยวันถัดไป';
+          hint.textContent = 'แตะเลือกวันที่ว่างจากปฏิทินด้านล่าง · จองล่วงหน้าอย่างน้อย 1 วัน (วันอาทิตย์ปิดรับงาน)';
         }
       }
-      const start = new Date(); start.setHours(0,0,0,0);
-      const baseStart = (!isAdmin && minDate) ? new Date(minDate + 'T00:00:00') : start;
-      let html = '';
-      for (let i = 0; i < 16; i++) {
-        const d = new Date(baseStart.getTime() + i * 86400000);
+
+      if (state.bookCalYear === undefined || state.bookCalMonth === undefined) {
+        const ref = state.selectedDate ? new Date(state.selectedDate + 'T00:00:00')
+                  : ((!isAdmin && minDate) ? new Date(minDate + 'T00:00:00') : new Date());
+        state.bookCalYear = ref.getFullYear();
+        state.bookCalMonth = ref.getMonth();
+      }
+      const y = state.bookCalYear;
+      const m = state.bookCalMonth;
+      const firstDow = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+      let cells = '';
+      for (let i = 0; i < firstDow; i++) {
+        cells += '<div class="book-cal-cell empty"></div>';
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const d = new Date(y, m, day);
         const ymd = toLocalYMD(d);
         const dow = d.getDay();
         const blocked = isDateFullBlocked(ymd);
         const full = !blocked && dow !== 0 && isDateQuotaFull(ymd);
         const beforeMin = !isAdmin && minDate && ymd < minDate;
-        const isClosed = dow === 0 || blocked || full || beforeMin;
-        const sel = state.selectedDate === ymd && !isClosed ? 'selected' : '';
-        const lbl = dow === 0 ? 'ปิด' : (blocked ? 'งดรับ' : (full ? 'เต็ม' : (beforeMin ? 'ยังไม่เปิด' : (dow === 5 ? 'ศ.2คิว' : 'ว่าง'))));
-        const cls = isClosed ? (full ? 'closed full' : 'closed') : 'open';
-        html += `<button type="button" class="date-card ${cls} ${sel}" ${isClosed ? 'disabled' : ''} onclick="selectDate('${ymd}', false)">
-          <span class="d-dow">${TH_DOW[dow]}</span><span class="d-day">${d.getDate()}</span><span class="d-mon">${TH_MON[d.getMonth()]}</span><span class="d-stat">${lbl}</span></button>`;
+        const isClosed = dow === 0 || blocked || beforeMin;
+        const isDisabled = isAdmin ? false : (isClosed || full);
+        const sel = (state.selectedDate === ymd && !isDisabled) ? 'selected' : '';
+        const isToday = (ymd === todayYmd) ? 'today' : '';
+        const lbl = isClosed ? 'ปิดรับงาน' : (full ? 'คิวเต็ม' : 'ว่าง');
+        const cls = isClosed ? 'closed' : (full ? 'full' : 'open');
+        cells += `<button type="button" class="book-cal-cell ${cls} ${sel} ${isToday}" ${isDisabled ? 'disabled' : ''} onclick="selectDate('${ymd}', false)">
+          <span class="c-day">${day}</span>
+          <span class="c-st">${lbl}</span>
+        </button>`;
       }
-      strip.innerHTML = html;
+
+      strip.innerHTML = `
+        <div class="book-cal-nav">
+          <button type="button" class="book-cal-btn" onclick="changeBookCalMonth(-1)" aria-label="เดือนก่อนหน้า">‹</button>
+          <div class="book-cal-title">${TH_MON_FULL[m]} ${y + 543}</div>
+          <button type="button" class="book-cal-btn" onclick="changeBookCalMonth(1)" aria-label="เดือนถัดไป">›</button>
+        </div>
+        <div class="book-cal-legend">
+          <span><i class="book-cal-dot" style="background:#047857;"></i>ว่าง</span>
+          <span><i class="book-cal-dot" style="background:#B91C1C;"></i>คิวเต็ม</span>
+          <span><i class="book-cal-dot" style="background:#78716C;"></i>ปิดรับงาน</span>
+        </div>
+        <div class="book-cal-dow">
+          <span>อา.</span><span>จ.</span><span>อ.</span><span>พ.</span><span>พฤ.</span><span>ศ.</span><span>ส.</span>
+        </div>
+        <div class="book-cal-grid">${cells}</div>`;
     }
 
     async function selectDate(ymd, fromPicker, silent) {
@@ -2056,7 +2145,10 @@
         return;
       }
       state.selectedDate = ymd; state.selectedSlot = '';
-      document.getElementById('bookDate').value = ymd;
+      const selD = new Date(ymd + 'T00:00:00');
+      if (!isNaN(selD.getTime())) { state.bookCalYear = selD.getFullYear(); state.bookCalMonth = selD.getMonth(); }
+      const bEl = document.getElementById('bookDate');
+      if (bEl) bEl.value = ymd;
       renderDateStrip();
       if (silent) {
         document.getElementById('slotNotice').innerHTML = '<span style="color:var(--muted);">(กำลังเช็กคิวว่าง...)</span>';
@@ -2090,8 +2182,8 @@
       const openCount = (r.slots || []).filter(s => s.available).length;
       const pastBadge = (r.isPastDate && r.isAdmin) ? ' · ย้อนหลัง' : '';
       notice.innerHTML = openCount > 0
-        ? `<span style="color:var(--ok);">(ว่าง ${r.maxPerDay - r.bookedCount} จาก ${r.maxPerDay} คิว${pastBadge})</span>`
-        : `<span style="color:var(--danger);">(${r.reason || 'ไม่มีช่วงเวลาว่าง'})</span>`;
+        ? `<span style="color:var(--ok);">(ว่าง${pastBadge})</span>`
+        : `<span style="color:var(--danger);">(${/เต็ม/.test(r.reason || '') ? 'คิวเต็ม' : 'ปิดรับงาน'})</span>`;
       grid.innerHTML = (r.slots || []).map(s => {
         const endH = ('0' + (Number(s.time.slice(0,2)) + 1)).slice(-2) + ':00';
         const slotStartMs = new Date(`${state.selectedDate}T${s.time}:00+07:00`).getTime();
@@ -3610,7 +3702,6 @@
     }
 
     // Admin Calendar Tab (check daily quotas & queues)
-    const TH_MON_FULL = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
     let adminCalYear = new Date().getFullYear();
     let adminCalMonth = new Date().getMonth();
     let adminCalSelected = toLocalYMD(new Date());
