@@ -931,7 +931,47 @@
     </div>
 
     <!-- Modal: Customer Request Quotation Revision (ขอปรับแก้รายการ) -->
-    <div id="quotationReviseModal" class="modal-backdrop hidden">
+      <!-- Payment Slip Modal (Customer) -->
+  <div id="paymentSlipModal" class="modal hidden">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;color:#13294E;font-size:16px;">แนบสลิปชำระค่าบริการ</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closePaymentSlipModal()">ปิด</button>
+      </div>
+      <div id="paySlipInfo" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;"></div>
+      <label>ยอดที่โอน (บาท)</label>
+      <input type="number" id="paySlipAmount" placeholder="ระบุยอดเงินที่ชำระ" min="0" />
+      <label style="margin-top:10px;">แนบรูปสลิปการโอนเงิน *</label>
+      <input type="file" id="paySlipFile" accept="image/*" onchange="previewPaymentSlip(event)" />
+      <div id="paySlipPreviewWrap" class="hidden" style="margin-top:8px;text-align:center;">
+        <img id="paySlipPreviewImg" style="max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--border);" />
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button type="button" class="btn btn-outline" style="flex:1;" onclick="closePaymentSlipModal()">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" style="flex:1;" onclick="submitPaymentSlip()">ส่งสลิปชำระเงิน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Confirm Payment Modal -->
+  <div id="adminPaymentModal" class="modal hidden">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;color:#13294E;font-size:16px;">ยืนยันรับชำระค่าบริการ</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeAdminPaymentModal()">ปิด</button>
+      </div>
+      <div id="admPayInfo" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;"></div>
+      <div id="admPaySlipLinkWrap" class="hidden" style="margin-bottom:10px;"></div>
+      <label>ยอดรับชำระจริง (บาท)</label>
+      <input type="number" id="admPayAmount" placeholder="ระบุยอดรับชำระจริง" min="0" />
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeAdminPaymentModal()">ยกเลิก</button>
+        <button type="button" class="btn btn-ok" style="flex:1;" onclick="submitAdminConfirmPayment()">ยืนยันชำระแล้ว</button>
+      </div>
+    </div>
+  </div>
+
+<div id="quotationReviseModal" class="modal-backdrop hidden">
       <div class="modal-sheet">
         <div class="section-title" style="justify-content:space-between;">
           <span>ขอปรับแก้รายการใบเสนอราคา</span>
@@ -1514,9 +1554,9 @@
       LIFF_ID: '2013103431-wgficXXd',
     };
 
-    const STATUS_LIST = ['รออนุมัติ','อนุมัติแล้ว','กำลังดำเนินการ','ส่งใบเสนอราคาแล้ว','ขอปรับแก้ใบเสนอราคา','ยืนยันซ่อม (นัดคิวช่างแล้ว)','ยืนยันซ่อม (รอนัดคิวช่าง)','กำลังซ่อม','แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ปิดงาน (ลูกค้าดำเนินการเอง)','ยกเลิก','เลื่อนเวลา'];
+    const STATUS_LIST = ['รออนุมัติ','อนุมัติแล้ว','กำลังดำเนินการ','ไม่ต้องแก้ไข','ส่งใบเสนอราคาแล้ว','ขอปรับแก้ใบเสนอราคา','ยืนยันซ่อม (นัดคิวช่างแล้ว)','ยืนยันซ่อม (รอนัดคิวช่าง)','กำลังซ่อม','แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ปิดงาน (ลูกค้าดำเนินการเอง)','ยกเลิก','เลื่อนเวลา'];
     const STATUS_BADGE = {
-      'รออนุมัติ': 'b-wait', 'อนุมัติแล้ว': 'b-approved', 'กำลังดำเนินการ': 'b-progress',
+      'รออนุมัติ': 'b-wait', 'อนุมัติแล้ว': 'b-approved', 'กำลังดำเนินการ': 'b-progress', 'ไม่ต้องแก้ไข': 'b-accepted',
       'ติดตาม': 'b-follow', 'รอเสนอราคา': 'b-follow', 'ส่งใบเสนอราคาแล้ว': 'b-follow',
       'ขอปรับแก้ใบเสนอราคา': 'b-wait', 'ยืนยันซ่อม (นัดคิวช่างแล้ว)': 'b-approved', 'ยืนยันซ่อม (รอนัดคิวช่าง)': 'b-approved',
       'กำลังซ่อม': 'b-repair', 'แล้วเสร็จแล้ว': 'b-done',
@@ -2834,7 +2874,7 @@
       const isAdmin = (role === 'ผู้ดูแล');
       const roleLabel = isAdmin ? 'Admin' : (isSales ? 'ฝ่ายขาย' : role);
       const isProgressStatus = (st) => (st === 'อนุมัติแล้ว' || st === 'กำลังดำเนินการ' || st === 'ติดตาม' || st === 'รอเสนอราคา' || st === 'ส่งใบเสนอราคาแล้ว' || st === 'ขอปรับแก้ใบเสนอราคา' || st === 'ยืนยันซ่อม (นัดคิวช่างแล้ว)' || st === 'ยืนยันซ่อม (รอนัดคิวช่าง)' || st === 'กำลังซ่อม' || st === 'เลื่อนเวลา');
-      const isClosedDoneStatus = (st) => (st === 'ตรวจรับงานแล้ว' || st === 'ปิดงานอัตโนมัติ' || st === 'ปิดงาน (ลูกค้าดำเนินการเอง)');
+      const isClosedDoneStatus = (st) => (st === 'ตรวจรับงานแล้ว' || st === 'ปิดงานอัตโนมัติ' || st === 'ปิดงาน (ลูกค้าดำเนินการเอง)' || st === 'ไม่ต้องแก้ไข');
       const matchFilter = (c, f) => {
         if (f === 'pending') return c.status === 'รออนุมัติ';
         if (f === 'progress') return isProgressStatus(c.status);
@@ -2892,7 +2932,7 @@
       } else { kpiEl.classList.add('hidden'); }
 
       document.getElementById('casesList').innerHTML = visible.map(c => {
-        const isLocked = (c.status === 'ตรวจรับงานแล้ว' || c.status === 'ปิดงานอัตโนมัติ' || c.status === 'ปิดงาน (ลูกค้าดำเนินการเอง)' || c.status === 'ยกเลิก');
+        const isLocked = (c.status === 'ตรวจรับงานแล้ว' || c.status === 'ปิดงานอัตโนมัติ' || c.status === 'ปิดงาน (ลูกค้าดำเนินการเอง)' || c.status === 'ไม่ต้องแก้ไข' || c.status === 'ยกเลิก');
         const isCancelled = (c.status === 'ยกเลิก');
         const isApproved = !isLocked && !['รออนุมัติ', 'เลื่อนเวลา', 'ขอเลื่อนคิว', 'ไม่อนุมัติ'].includes(c.status);
         const isQuoteSent = (c.status === 'ส่งใบเสนอราคาแล้ว' || c.status === 'รอเสนอราคา');
@@ -2907,8 +2947,21 @@
             ${c.quotationUrl ? `<div style="margin-top:2px;"><a href="${c.quotationUrl}" target="_blank" style="color:#13294E;font-weight:700;">เปิดดูไฟล์ใบเสนอราคา (PDF)</a></div>` : ''}
             ${c.quotationNote ? `<div style="margin-top:2px;color:#475569;"><strong>หมายเหตุโครงการ:</strong> ${c.quotationNote}</div>` : ''}
             ${c.quotationDecision ? `<div style="margin-top:2px;color:${isQuoteRevise ? '#B45309' : '#047857'};"><strong>ผลการตัดสินใจ:</strong> ${c.quotationDecision}</div>` : ''}
+            ${isQuoteSent ? `<div style="margin-top:3px;font-size:11.5px;color:#92400E;">${c.quotationSentDate ? 'ส่งเมื่อ ' + formatThaiShort(c.quotationSentDate) + ' · ' : ''}ใบเสนอราคามีอายุ 7 วัน (หากไม่ตอบกลับจะปิดงานอัตโนมัติ)</div>` : ''}
             ${c.quotationReviseNote ? `<div style="margin-top:5px;padding:6px 8px;background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;color:#991B1B;"><strong>รายการที่ขอปรับแก้:</strong> ${c.quotationReviseNote}</div>` : ''}
+            ${(c.paymentStatus || /ตกลงแก้ไข|เลือกช่างโครงการ/.test(c.quotationDecision || '')) ? (() => {
+              const ps = c.paymentStatus || 'รอชำระค่าบริการ';
+              const pBg = ps === 'ชำระแล้ว' ? '#ECFDF5' : (ps === 'แจ้งโอนแล้ว' ? '#EFF6FF' : '#FFF7ED');
+              const pBd = ps === 'ชำระแล้ว' ? '#A7F3D0' : (ps === 'แจ้งโอนแล้ว' ? '#BFDBFE' : '#FED7AA');
+              const pCl = ps === 'ชำระแล้ว' ? '#047857' : (ps === 'แจ้งโอนแล้ว' ? '#1D4ED8' : '#C2410C');
+              const pTxt = ps === 'ชำระแล้ว' ? 'ชำระค่าบริการแล้ว ✓' : (ps === 'แจ้งโอนแล้ว' ? 'แจ้งโอนแล้ว (รอโครงการตรวจสอบ)' : 'รอชำระค่าบริการ');
+              return `<div style="margin-top:6px;padding:6px 8px;background:${pBg};border:1px solid ${pBd};border-radius:8px;color:${pCl};">
+                <div><strong>สถานะค่าบริการ:</strong> ${pTxt}${c.paidAmount > 0 ? ' (' + Number(c.paidAmount).toLocaleString() + ' บาท)' : ''}</div>
+                ${c.paymentSlipUrl ? `<div style="margin-top:2px;"><a href="${c.paymentSlipUrl}" target="_blank" style="color:${pCl};font-weight:700;">ดูสลิปการโอนเงิน</a></div>` : ''}
+              </div>`;
+            })() : ''}
           </div>` : '';
+        const needsPayment = !isLocked && (!!c.paymentStatus || /ตกลงแก้ไข|เลือกช่างโครงการ/.test(c.quotationDecision || '')) && c.paymentStatus !== 'ชำระแล้ว';
         const canAdminConfirm = isAdmin && !isLocked && (c.apptStatus === 'รอยืนยัน' || c.status === 'รออนุมัติ' || c.status === 'เลื่อนเวลา');
         const canAdminStartRepair = isAdmin && isApproved && !['กำลังซ่อม', 'ส่งใบเสนอราคาแล้ว', 'รอเสนอราคา', 'ขอปรับแก้ใบเสนอราคา', 'แล้วเสร็จแล้ว'].includes(c.status);
         const canAdminSendClosure = isAdmin && isApproved && !isQuoteSent && !isQuoteRevise;
@@ -2918,12 +2971,15 @@
             ${canAdminConfirm ? `<button class="btn btn-ok btn-sm" onclick="adminConfirm('${c.caseId}')">ยืนยันนัดลงปฏิทิน</button>` : ''}
             ${isAdmin && isApproved && isPaidConsent ? `<button class="btn btn-primary btn-sm" onclick="openQuotationModal('${c.caseId}')">${isQuoteRevise ? 'ส่งใบเสนอราคาฉบับปรับแก้' : (isQuoteSent ? 'แก้ไขใบเสนอราคา' : 'ส่งใบเสนอราคา')}</button>` : ''}
             ${canAdminStartRepair ? `<button class="btn btn-outline btn-sm" onclick="adminChangeStatus('${c.caseId}', 'กำลังซ่อม')">เริ่มซ่อม</button>` : ''}
+            ${isAdmin && needsPayment ? `<button class="btn btn-ok btn-sm" onclick="openAdminPaymentModal('${c.caseId}')">ยืนยันรับชำระค่าบริการ</button>` : ''}
             ${canAdminSendClosure ? `<button class="btn btn-outline btn-sm" onclick="openClosureModal('${c.caseId}')">${c.status === 'แล้วเสร็จแล้ว' ? 'ส่งใบปิดงานใหม่' : 'ส่งใบปิดงาน'}</button>` : ''}
+            ${isAdmin && isApproved && !isQuoteSent && !isQuoteRevise && c.status !== 'แล้วเสร็จแล้ว' ? `<button class="btn btn-outline btn-sm" onclick="adminMarkNoRepair('${c.caseId}')">ไม่ต้องแก้ไข</button>` : ''}
             ${canAdminReschedOrCancel && !isQuoteSent && !isQuoteRevise ? `<button class="btn btn-outline btn-sm" onclick="adminChangeStatus('${c.caseId}', 'เลื่อนเวลา')">ขอเลื่อนเวลา</button>` : ''}
             ${canAdminReschedOrCancel ? `<button class="btn btn-danger btn-sm" onclick="adminChangeStatus('${c.caseId}', 'ยกเลิก')">ยกเลิก</button>` : ''}
             ${canReqActions && isQuoteSent ? `<button class="btn btn-primary btn-sm" onclick="openQuotationSignModal('${c.caseId}')">ตกลงแก้ไข</button>` : ''}
             ${canReqActions && isQuoteSent ? `<button class="btn btn-outline btn-sm" onclick="openQuotationReviseModal('${c.caseId}')">ขอปรับแก้รายการ</button>` : ''}
             ${canReqActions && isQuoteSent ? `<button class="btn btn-outline btn-sm" onclick="submitCustomerSelfFix('${c.caseId}')">หาช่างเอง</button>` : ''}
+            ${canReqActions && needsPayment ? `<button class="btn btn-primary btn-sm" onclick="openPaymentSlipModal('${c.caseId}')">${c.paymentStatus === 'แจ้งโอนแล้ว' ? 'แนบสลิปใหม่' : 'แนบสลิปชำระค่าบริการ'}</button>` : ''}
             ${(c.status === 'แล้วเสร็จแล้ว' || c.status === 'ตรวจรับงานแล้ว' || c.status === 'ปิดงานอัตโนมัติ') ? `<button class="btn btn-ok btn-sm" onclick="openClosure('${c.caseId}')">ดูใบปิดงาน${c.status === 'แล้วเสร็จแล้ว' ? ' & เซ็น' : ''}</button>` : ''}
             ${canReqActions && c.status === 'เลื่อนเวลา' && c.proposedDate && c.proposedTime ? `<button class="btn btn-ok btn-sm" onclick="acceptProposedReschedule('${c.caseId}')">ยืนยันเวลาใหม่</button>` : ''}
             ${canReqActions ? `<button class="btn btn-outline btn-sm" onclick="openRescheduleModal('${c.caseId}')">ขอเลื่อนเวลา</button>` : ''}
@@ -3421,7 +3477,86 @@
       renderQtSlots();
     }
 
-    function openQuotationSignModal(caseId) {
+        let _paySlipBase64 = '';
+    function openPaymentSlipModal(caseId) {
+      const c = state.cases.find(x => x.caseId === caseId);
+      if (!c) return;
+      state.activePayCaseId = caseId;
+      _paySlipBase64 = '';
+      document.getElementById('paySlipInfo').innerHTML = `เคส <strong>${c.caseId}</strong> · บ้าน ${c.houseNo}${c.quotationPrice > 0 ? '<br/>ราคาตามใบเสนอราคา: <strong>' + Number(c.quotationPrice).toLocaleString() + ' บาท</strong>' : ''}`;
+      document.getElementById('paySlipAmount').value = c.paidAmount > 0 ? c.paidAmount : (c.quotationPrice > 0 ? c.quotationPrice : '');
+      document.getElementById('paySlipFile').value = '';
+      document.getElementById('paySlipPreviewWrap').classList.add('hidden');
+      document.getElementById('paymentSlipModal').classList.remove('hidden');
+    }
+    function closePaymentSlipModal() {
+      document.getElementById('paymentSlipModal').classList.add('hidden');
+      state.activePayCaseId = '';
+      _paySlipBase64 = '';
+    }
+    function previewPaymentSlip(ev) {
+      const file = ev.target && ev.target.files && ev.target.files[0];
+      if (!file) { _paySlipBase64 = ''; document.getElementById('paySlipPreviewWrap').classList.add('hidden'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        _paySlipBase64 = reader.result;
+        document.getElementById('paySlipPreviewImg').src = _paySlipBase64;
+        document.getElementById('paySlipPreviewWrap').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+    async function submitPaymentSlip() {
+      if (!state.activePayCaseId) return;
+      if (!_paySlipBase64) return toast('กรุณาแนบรูปสลิปการโอนเงิน');
+      const amt = Number(document.getElementById('paySlipAmount').value || 0);
+      showLoading('กำลังอัปโหลดสลิป...');
+      try {
+        await callApi('customerUploadPaymentSlip', { caseId: state.activePayCaseId, paidAmount: amt, slipBase64: _paySlipBase64 });
+        closePaymentSlipModal();
+        toast('ส่งสลิปชำระค่าบริการเรียบร้อยแล้ว');
+        await loadCases();
+      } catch (e) { toast(e.message); }
+      finally { hideLoading(); }
+    }
+
+    function openAdminPaymentModal(caseId) {
+      const c = state.cases.find(x => x.caseId === caseId);
+      if (!c) return;
+      state.activeAdmPayCaseId = caseId;
+      document.getElementById('admPayInfo').innerHTML = `เคส <strong>${c.caseId}</strong> · บ้าน ${c.houseNo}<br/>ราคาตามใบเสนอราคา: <strong>${Number(c.quotationPrice || 0).toLocaleString()} บาท</strong>`;
+      const slipWrap = document.getElementById('admPaySlipLinkWrap');
+      if (c.paymentSlipUrl) {
+        slipWrap.innerHTML = `<a href="${c.paymentSlipUrl}" target="_blank" style="color:#1D4ED8;font-weight:700;">เปิดดูสลิปที่ลูกค้าแนบมา ↗</a>`;
+        slipWrap.classList.remove('hidden');
+      } else {
+        slipWrap.classList.add('hidden');
+      }
+      document.getElementById('admPayAmount').value = c.paidAmount > 0 ? c.paidAmount : (c.quotationPrice > 0 ? c.quotationPrice : '');
+      document.getElementById('adminPaymentModal').classList.remove('hidden');
+    }
+    function closeAdminPaymentModal() {
+      document.getElementById('adminPaymentModal').classList.add('hidden');
+      state.activeAdmPayCaseId = '';
+    }
+    async function submitAdminConfirmPayment() {
+      if (!state.activeAdmPayCaseId) return;
+      const amt = Number(document.getElementById('admPayAmount').value || 0);
+      showLoading('กำลังยืนยันรับชำระ...');
+      try {
+        await callApi('adminConfirmPayment', { caseId: state.activeAdmPayCaseId, paidAmount: amt });
+        closeAdminPaymentModal();
+        toast('ยืนยันรับชำระค่าบริการเรียบร้อยแล้ว');
+        await loadCases();
+      } catch (e) { toast(e.message); }
+      finally { hideLoading(); }
+    }
+
+    async function adminMarkNoRepair(caseId) {
+      if (!confirm(`ยืนยันปิดเคส ${caseId} เป็น "ไม่ต้องแก้ไข"?`)) return;
+      await adminChangeStatus(caseId, 'ไม่ต้องแก้ไข');
+    }
+
+function openQuotationSignModal(caseId) {
       const c = (state.cases || []).find(x => x.caseId === caseId);
       state.quotationSignCaseId = caseId;
       state.qtApptDate = '';
