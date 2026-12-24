@@ -1443,9 +1443,13 @@
         <div id="adminClosureListCard" class="card hidden">
           <div class="section-title" id="closureListTitle">รายการใบปิดงานทั้งหมด</div>
           <p class="desc" id="closureListDesc">แสดงสถานะ รอปิดงาน / ปิดงานแล้ว / ปิดงานอัตโนมัติ</p>
-          <div id="closureFilterWrap" class="hidden" style="margin-bottom:10px;">
-            <select id="closureFilterHouse" onchange="renderAdminClosuresList()" style="min-height:36px;font-size:13px;">
-              <option value="">บ้านทั้งหมด</option>
+          <div id="closureFilterWrap" class="hidden" style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="search" id="closureSearchInput" oninput="renderAdminClosuresList()" placeholder="🔍 ค้นหาแปลง / บ้านเลขที่ / เลขเคส..." style="flex:1 1 180px;min-height:38px;font-size:13px;margin:0;" />
+            <select id="closureFilterStatus" onchange="renderAdminClosuresList()" style="flex:0 0 135px;min-height:38px;font-size:13px;margin:0;">
+              <option value="">ทุกสถานะ</option>
+              <option value="รอปิดงาน">รอปิดงาน</option>
+              <option value="ปิดงานแล้ว">ปิดงานแล้ว</option>
+              <option value="ปิดงานอัตโนมัติ">ปิดงานอัตโนมัติ</option>
             </select>
           </div>
           <div id="adminClosureListBody"></div>
@@ -2608,7 +2612,7 @@
         if (state.selectedDate && !state.slotCache[state.selectedDate]) selectDate(state.selectedDate, false);
         else { renderSlots(); updateStickyBar(); }
       }
-      if (tab === 'cases') fetchCases().then(renderCases);
+      if (tab === 'cases') fetchCases().then(() => { renderCases(); markCasesSeen(); });
       if (tab === 'closure') {
         if (state.activeClosureCaseId) {
           document.getElementById('adminClosureListCard').classList.add('hidden');
@@ -2771,12 +2775,70 @@
       }));
       updateNavCasesBadge();
     }
+    function getCaseSeenStorageKey() {
+      const uid = String(state.userId || state.houseNo || state.role || 'guest').trim();
+      return 'sg14_v2_seen_cases_' + uid;
+    }
+    function getCaseFingerprint(c) {
+      return [
+        c.status || '',
+        c.date || '',
+        c.startTime || '',
+        c.quotationPrice || 0,
+        c.paymentStatus || '',
+        c.closure ? (c.closure.status || '') : '',
+        c.proposedDate || '',
+        c.proposedTime || '',
+      ].join('|');
+    }
+    function loadSeenCasesMap() {
+      try {
+        const raw = localStorage.getItem(getCaseSeenStorageKey());
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+    function markCasesSeen() {
+      try {
+        const map = {};
+        (state.cases || []).forEach(c => { if (c.caseId) map[c.caseId] = getCaseFingerprint(c); });
+        localStorage.setItem(getCaseSeenStorageKey(), JSON.stringify(map));
+      } catch (e) {}
+      updateNavCasesBadge();
+    }
     function updateNavCasesBadge() {
       const b = document.getElementById('navCasesBadge');
       if (!b) return;
+      const cases = state.cases || [];
       const isAdm = (state.role === 'ผู้ดูแล');
-      if (!isAdm) { b.classList.add('hidden'); return; }
-      const cnt = (state.cases || []).filter(c => c.status === 'รออนุมัติ').length;
+      let cnt = 0;
+      if (isAdm) {
+        cnt = cases.filter(c =>
+          c.status === 'รออนุมัติ' ||
+          c.status === 'ขอปรับแก้ใบเสนอราคา' ||
+          c.paymentStatus === 'แจ้งโอนแล้ว'
+        ).length;
+      } else {
+        let seen = loadSeenCasesMap();
+        if (!seen) {
+          // ครั้งแรกบนเครื่องนี้: ไม่นับเคสเก่าที่ปิดไปแล้ว แต่จะแจ้งเตือนทุกการอัปเดตถัดไป
+          seen = {};
+          const closedSet = ['ตรวจรับงานแล้ว', 'ปิดงานอัตโนมัติ', 'ปิดงาน (ลูกค้าดำเนินการเอง)', 'ไม่ต้องแก้ไข', 'ยกเลิก'];
+          cases.forEach(c => {
+            if (c.caseId && closedSet.includes(c.status)) seen[c.caseId] = getCaseFingerprint(c);
+          });
+          try { localStorage.setItem(getCaseSeenStorageKey(), JSON.stringify(seen)); } catch (e) {}
+        }
+        cnt = cases.filter(c => {
+          const needsAction = (
+            c.status === 'ส่งใบเสนอราคาแล้ว' ||
+            c.status === 'แล้วเสร็จแล้ว' ||
+            (c.status === 'เลื่อนเวลา' && c.proposedDate && c.proposedTime) ||
+            c.paymentStatus === 'รอชำระค่าบริการ'
+          );
+          const isUpdated = c.caseId && seen[c.caseId] !== getCaseFingerprint(c);
+          return needsAction || isUpdated;
+        }).length;
+      }
       if (cnt > 0) {
         b.textContent = cnt > 99 ? '99+' : String(cnt);
         b.classList.remove('hidden');
@@ -2982,7 +3044,7 @@
             ${canReqActions && needsPayment ? `<button class="btn btn-primary btn-sm" onclick="openPaymentSlipModal('${c.caseId}')">${c.paymentStatus === 'แจ้งโอนแล้ว' ? 'แนบสลิปใหม่' : 'แนบสลิปชำระค่าบริการ'}</button>` : ''}
             ${(c.status === 'แล้วเสร็จแล้ว' || c.status === 'ตรวจรับงานแล้ว' || c.status === 'ปิดงานอัตโนมัติ') ? `<button class="btn btn-ok btn-sm" onclick="openClosure('${c.caseId}')">ดูใบปิดงาน${c.status === 'แล้วเสร็จแล้ว' ? ' & เซ็น' : ''}</button>` : ''}
             ${canReqActions && c.status === 'เลื่อนเวลา' && c.proposedDate && c.proposedTime ? `<button class="btn btn-ok btn-sm" onclick="acceptProposedReschedule('${c.caseId}')">ยืนยันเวลาใหม่</button>` : ''}
-            ${canReqActions ? `<button class="btn btn-outline btn-sm" onclick="openRescheduleModal('${c.caseId}')">ขอเลื่อนเวลา</button>` : ''}
+            ${canReqActions && !isQuoteSent && !isQuoteRevise && c.status !== 'แล้วเสร็จแล้ว' ? `<button class="btn btn-outline btn-sm" onclick="openRescheduleModal('${c.caseId}')">ขอเลื่อนเวลา</button>` : ''}
             ${canReqActions ? `<button class="btn btn-danger btn-sm" onclick="cancelCase('${c.caseId}')">ยกเลิกนัด</button>` : ''}
           </div>`;
         const repLabel = c.reportedBy || ((/โครงการ|ผู้ดูแล|SINTHANEE/i.test(c.note || '')) ? 'โครงการ' : ((/ฝ่ายขาย|\bSALE\d+/i.test(c.note || '')) ? 'ฝ่ายขาย' : ((/นิติ|\bPM\d+/i.test(c.note || '')) ? 'นิติ' : 'ลูกค้า')));
@@ -3725,17 +3787,23 @@ function openQuotationSignModal(caseId) {
       const box = document.getElementById('adminClosureListBody');
       if (!box) return;
       const all = state._closuresAll || [];
-      const hFilter = (document.getElementById('closureFilterHouse')?.value || '').trim();
-      const items = hFilter ? all.filter(it => String(it.houseNo || '').trim() === hFilter) : all;
+      const q = (document.getElementById('closureSearchInput')?.value || '').trim().toLowerCase();
+      const stFilter = (document.getElementById('closureFilterStatus')?.value || '').trim();
+      const items = all.filter(it => {
+        if (stFilter && String(it.displayStatus || '').trim() !== stFilter) return false;
+        if (!q) return true;
+        const hay = `${it.lotNo || ''} แปลง${it.lotNo || ''} ${it.houseNo || ''} บ้าน${it.houseNo || ''} ${it.caseId || ''} ${it.jobType || ''} ${it.location || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
       if (items.length === 0) {
-        box.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:12px 0;">ไม่พบรายการใบปิดงาน</div>';
+        box.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:12px 0;">ไม่พบรายการใบปิดงานที่ตรงกับคำค้นหา</div>';
         return;
       }
       const badgeCls = s => s === 'ปิดงานแล้ว' ? 'b-cl-done' : (s === 'ปิดงานอัตโนมัติ' ? 'b-cl-auto' : 'b-cl-wait');
       box.innerHTML = items.map(it => `
         <div class="cl-item" onclick="openClosure('${it.caseId}')">
           <div class="cl-head">
-            <strong style="font-size:14px;color:var(--primary);">${it.caseId} · บ้าน ${it.houseNo}</strong>
+            <strong style="font-size:14px;color:var(--primary);">${it.caseId} · บ้าน ${it.houseNo}${it.lotNo ? ' · แปลง ' + it.lotNo : ''}</strong>
             <span class="badge ${badgeCls(it.displayStatus)}">${it.displayStatus}</span>
           </div>
           <div style="font-size:12.5px;color:#444;margin-top:4px;">${it.jobType || '-'} ${it.location ? '· ' + it.location : ''}</div>
@@ -3747,18 +3815,20 @@ function openQuotationSignModal(caseId) {
       try {
         showLoading('กำลังโหลดรายการใบปิดงาน...');
         const r = await callApi('getAllClosures', {});
-        const items = r.closures || [];
+        const lotByCase = {};
+        const lotByHouse = {};
+        (state.cases || []).forEach(c => {
+          if (c.caseId && c.lotNo) lotByCase[c.caseId] = c.lotNo;
+          if (c.houseNo && c.lotNo) lotByHouse[String(c.houseNo).trim()] = c.lotNo;
+        });
+        const items = (r.closures || []).map(it => ({
+          ...it,
+          lotNo: String(it.lotNo || lotByCase[it.caseId] || lotByHouse[String(it.houseNo || '').trim()] || '').trim(),
+        }));
         state._closuresAll = items;
         const wrap = document.getElementById('closureFilterWrap');
-        const sel = document.getElementById('closureFilterHouse');
         const showFilter = (state.role !== 'ลูกค้า');
         if (wrap) wrap.classList.toggle('hidden', !showFilter);
-        if (sel && showFilter) {
-          const prev = sel.value;
-          const houses = [...new Set(items.map(x => String(x.houseNo || '').trim()).filter(Boolean))].sort();
-          sel.innerHTML = '<option value="">บ้านทั้งหมด</option>' + houses.map(h => `<option value="${h}">บ้าน ${h}</option>`).join('');
-          if (houses.includes(prev)) sel.value = prev;
-        }
         renderAdminClosuresList();
       } catch (e) {
         box.innerHTML = `<div style="font-size:13px;color:var(--danger);">${e.message}</div>`;
@@ -4099,9 +4169,76 @@ function openQuotationSignModal(caseId) {
       const canvas = document.getElementById('nyCanvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      let w = 0, h = 0, stars = [], sparks = [];
+      let w = 0, h = 0, stars = [], sparks = [], balloons = [];
       let nextBurst = 70;
       const palette = ['#F8E8B0', '#E5C158', '#FFFFFF', '#D4AF37', '#B9D6FF'];
+      const balloonPalette = [
+        { fill: '#E5C158', hi: '#FFF7D6', rim: '#B8891E' },
+        { fill: '#D4AF37', hi: '#FDEFB2', rim: '#9A7418' },
+        { fill: '#C83E4D', hi: '#F7A8B1', rim: '#8C1F2B' },
+        { fill: '#3B82F6', hi: '#BFDBFE', rim: '#1D4ED8' },
+        { fill: '#F4E5C2', hi: '#FFFFFF', rim: '#C9AE74' },
+      ];
+
+      function makeBalloon(randomY) {
+        const pal = balloonPalette[Math.floor(Math.random() * balloonPalette.length)];
+        const rx = Math.random() * 7 + 12;
+        return {
+          x: Math.random() * (w || 400),
+          y: randomY ? Math.random() * (h || 800) : (h || 800) + rx * 2.5 + Math.random() * 140,
+          rx,
+          ry: rx * 1.24,
+          vy: -(Math.random() * 0.34 + 0.22),
+          swayPhase: Math.random() * Math.PI * 2,
+          swaySpeed: Math.random() * 0.018 + 0.01,
+          swayAmp: Math.random() * 0.38 + 0.16,
+          alpha: Math.random() * 0.16 + 0.24,
+          pal,
+        };
+      }
+
+      function drawBalloon(b) {
+        ctx.save();
+        ctx.globalAlpha = b.alpha;
+        // String
+        ctx.strokeStyle = 'rgba(248, 232, 176, 0.72)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        const sy = b.y + b.ry + 2;
+        const sway = Math.sin(b.swayPhase * 1.3) * 5;
+        ctx.moveTo(b.x, sy);
+        ctx.quadraticCurveTo(b.x + sway, sy + b.ry * 0.85, b.x - sway * 0.6, sy + b.ry * 1.85);
+        ctx.stroke();
+
+        // Knot
+        ctx.fillStyle = b.pal.rim;
+        ctx.beginPath();
+        ctx.moveTo(b.x - 2.6, b.y + b.ry + 2.5);
+        ctx.lineTo(b.x + 2.6, b.y + b.ry + 2.5);
+        ctx.lineTo(b.x, b.y + b.ry - 1);
+        ctx.closePath();
+        ctx.fill();
+
+        // Body with metallic highlight
+        const grad = ctx.createRadialGradient(
+          b.x - b.rx * 0.32, b.y - b.ry * 0.32, b.rx * 0.1,
+          b.x, b.y, b.ry * 1.05
+        );
+        grad.addColorStop(0, b.pal.hi);
+        grad.addColorStop(0.58, b.pal.fill);
+        grad.addColorStop(1, b.pal.rim);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(b.x, b.y, b.rx, b.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glossy specular dot
+        ctx.fillStyle = 'rgba(255,255,255,0.52)';
+        ctx.beginPath();
+        ctx.ellipse(b.x - b.rx * 0.34, b.y - b.ry * 0.32, b.rx * 0.2, b.ry * 0.12, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -4113,6 +4250,9 @@ function openQuotationSignModal(caseId) {
         const target = Math.min(Math.max(Math.floor(w / 14), 24), 44);
         while (stars.length < target) stars.push(makeStar(true));
         if (stars.length > target) stars.length = target;
+        const bTarget = Math.min(Math.max(Math.floor(w / 55), 7), 12);
+        while (balloons.length < bTarget) balloons.push(makeBalloon(true));
+        if (balloons.length > bTarget) balloons.length = bTarget;
       }
 
       function makeStar(randomY) {
@@ -4171,6 +4311,17 @@ function openQuotationSignModal(caseId) {
 
       function draw() {
         ctx.clearRect(0, 0, w, h);
+
+        for (let i = 0; i < balloons.length; i++) {
+          const b = balloons[i];
+          b.swayPhase += b.swaySpeed;
+          b.y += b.vy;
+          b.x += Math.sin(b.swayPhase) * b.swayAmp;
+          if (b.y < -b.ry * 3.2) { balloons[i] = makeBalloon(false); continue; }
+          if (b.x > w + b.rx * 2) b.x = -b.rx;
+          if (b.x < -b.rx * 2) b.x = w + b.rx;
+          drawBalloon(b);
+        }
 
         for (let i = 0; i < stars.length; i++) {
           const s = stars[i];
