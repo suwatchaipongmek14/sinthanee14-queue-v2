@@ -1145,7 +1145,7 @@
     <div id="rescheduleModal" class="modal-backdrop hidden">
       <div class="modal-sheet">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-          <strong style="color:#13294E;font-size:15px;">ขอเลื่อนเวลานัดหมาย</strong>
+          <strong id="reschedTitle" style="color:#13294E;font-size:15px;">ขอเลื่อนเวลานัดหมาย</strong>
           <button type="button" class="btn btn-outline btn-sm" style="width:auto;min-height:32px;padding:0 12px;" onclick="closeRescheduleModal()">ปิด</button>
         </div>
         <p class="desc" id="reschedMeta" style="margin-bottom:6px;"></p>
@@ -1158,9 +1158,9 @@
         <label style="margin-top:10px;">ช่วงเวลาที่ว่าง <span id="reschedSlotNotice" style="font-weight:500;font-size:12px;"></span></label>
         <div id="reschedSlotGrid" class="slot-grid"></div>
         <input type="hidden" id="reschedTime" value="" />
-        <label style="margin-top:12px;">เหตุผลในการขอเลื่อน *</label>
+        <label id="reschedReasonLabel" style="margin-top:12px;">เหตุผลในการขอเลื่อน *</label>
         <textarea id="reschedReason" placeholder="ระบุเหตุผลในการขอเลื่อนเวลา" style="min-height:70px;"></textarea>
-        <button type="button" class="btn btn-primary" style="margin-top:12px;" onclick="confirmRequesterReschedule()">ยืนยันขอเลื่อนเวลา</button>
+        <button type="button" id="reschedSubmitBtn" class="btn btn-primary" style="margin-top:12px;" onclick="confirmRequesterReschedule()">ยืนยันขอเลื่อนเวลา</button>
       </div>
     </div>
 
@@ -3284,14 +3284,14 @@
         const actionsHtml = isCancelled ? '' : `
           <div class="case-actions">
             ${canAdminConfirm ? `<button class="btn btn-ok btn-sm" onclick="adminConfirm('${c.caseId}')">ยืนยันนัดลงปฏิทิน</button>` : ''}
-            ${isAdmin && isApproved ? `<button class="btn btn-primary btn-sm" onclick="openSurveyReportModal('${c.caseId}')">${(c.surveyItemCount > 0 || c.surveySentDate) ? 'แก้ไขรีพอร์ตผลสำรวจ' : 'ส่งรีพอร์ตผลสำรวจ'}</button>` : ''}
+            ${isAdmin && isApproved && !(c.surveyItemCount > 0 || c.surveySentDate) ? `<button class="btn btn-primary btn-sm" onclick="openSurveyReportModal('${c.caseId}')">ส่งรีพอร์ตผลสำรวจ</button>` : ''}
             ${(c.surveyItemCount > 0 || c.surveySentDate || ['ส่งรีพอร์ตผลสำรวจแล้ว','ยืนยันการซ่อม','ยืนยันซ่อมแล้ว','รอเข้าซ่อม','กำลังซ่อม'].includes(c.status)) ? `<button class="btn btn-ok btn-sm" onclick="openSurveyViewModal('${c.caseId}')">${(!isAdmin && (c.status === 'ส่งรีพอร์ตผลสำรวจแล้ว' || c.surveyPendingCount > 0) && !['แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ปิดงาน (ลูกค้าดำเนินการเอง)'].includes(c.status)) ? 'ดูรีพอร์ต & ยืนยันซ่อม' : 'ดูรีพอร์ตผลสำรวจ'}</button>` : ''}
             ${canReqActions && !isCustSurveySent && (c.surveyItemCount > 0 || c.surveySentDate) && ['ยืนยันการซ่อม','รอเข้าซ่อม'].includes(c.status) ? `<button class="btn btn-outline btn-sm" onclick="openSurveyViewModal('${c.caseId}', true)">ขอเลื่อนคิวซ่อม</button>` : ''}
             ${isAdmin && isApproved && isPaidConsent ? `<button class="btn btn-primary btn-sm" onclick="openQuotationModal('${c.caseId}')">${isQuoteRevise ? 'ส่งใบเสนอราคาฉบับปรับแก้' : (isQuoteSent ? 'แก้ไขใบเสนอราคา' : 'ส่งใบเสนอราคา')}</button>` : ''}
             ${isAdmin && needsPayment ? `<button class="btn btn-ok btn-sm" onclick="openAdminPaymentModal('${c.caseId}')">ยืนยันรับชำระค่าบริการ</button>` : ''}
             ${canAdminSendClosure ? `<button class="btn btn-outline btn-sm" onclick="openClosureModal('${c.caseId}')">${c.status === 'แล้วเสร็จแล้ว' ? 'ส่งใบปิดงานใหม่' : 'ส่งใบปิดงาน'}</button>` : ''}
             ${isAdmin && isApproved && !isQuoteSent && !isQuoteRevise && !['แล้วเสร็จแล้ว','ยืนยันการซ่อม','รอเข้าซ่อม','กำลังซ่อม','ยืนยันซ่อมแล้ว'].includes(c.status) ? `<button class="btn btn-outline btn-sm" onclick="adminMarkNoRepair('${c.caseId}')">ไม่ต้องแก้ไข</button>` : ''}
-            ${canAdminReschedOrCancel && !isQuoteSent && !isQuoteRevise ? `<button class="btn btn-outline btn-sm" onclick="adminChangeStatus('${c.caseId}', 'เลื่อนเวลา')">ขอเลื่อนเวลา</button>` : ''}
+            ${canAdminReschedOrCancel && !isQuoteSent && !isQuoteRevise ? `<button class="btn btn-outline btn-sm" onclick="adminChangeStatus('${c.caseId}', 'เลื่อนเวลา')">${['ยืนยันการซ่อม','ยืนยันซ่อมแล้ว','รอเข้าซ่อม','กำลังซ่อม'].includes(c.status) ? 'ขอเลื่อนวันซ่อม' : 'ขอเลื่อนเวลา'}</button>` : ''}
             ${canAdminReschedOrCancel ? `<button class="btn btn-danger btn-sm" onclick="adminChangeStatus('${c.caseId}', 'ยกเลิก')">ยกเลิก</button>` : ''}
             ${canReqActions && isQuoteSent ? `<button class="btn btn-primary btn-sm" onclick="openQuotationSignModal('${c.caseId}')">ตกลงแก้ไข</button>` : ''}
             ${canReqActions && isQuoteSent ? `<button class="btn btn-outline btn-sm" onclick="openQuotationReviseModal('${c.caseId}')">ขอปรับแก้รายการ</button>` : ''}
@@ -3616,6 +3616,14 @@
       const c = (state.cases || []).find(x => x.caseId === caseId);
       const rEl = document.getElementById('reschedReason');
       if (rEl) rEl.value = '';
+      const isRepairResched = !!(c && ['ยืนยันการซ่อม','ยืนยันซ่อมแล้ว','รอเข้าซ่อม','กำลังซ่อม'].includes(c.status));
+      const tEl = document.getElementById('reschedTitle');
+      const rlEl = document.getElementById('reschedReasonLabel');
+      const sbEl = document.getElementById('reschedSubmitBtn');
+      if (tEl) tEl.textContent = isRepairResched ? 'ขอเลื่อนวันซ่อม' : 'ขอเลื่อนเวลานัดหมาย';
+      if (rlEl) rlEl.textContent = isRepairResched ? 'เหตุผลในการขอเลื่อนวันซ่อม *' : 'เหตุผลในการขอเลื่อน *';
+      if (rEl) rEl.placeholder = isRepairResched ? 'ระบุเหตุผลในการขอเลื่อนวันซ่อม' : 'ระบุเหตุผลในการขอเลื่อนเวลา';
+      if (sbEl) sbEl.textContent = isRepairResched ? 'ยืนยันขอเลื่อนวันซ่อม' : 'ยืนยันขอเลื่อนเวลา';
       const mEl = document.getElementById('reschedMeta');
       const titleSuffix = state.pendingReschedMode === 'admin' ? ' (เลือกวัน-เวลาใหม่ส่งกลับให้ลูกค้า)' : '';
       if (mEl) mEl.textContent = (c ? `เคส ${c.caseId} · บ้าน ${c.houseNo}` : `เคส ${caseId}`) + titleSuffix;
