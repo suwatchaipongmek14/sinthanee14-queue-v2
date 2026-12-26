@@ -3339,7 +3339,9 @@
             ${(c.surveyItemCount > 0 || c.surveySentDate) ? (() => {
               const sItems = Array.isArray(c.surveyItems) ? c.surveyItems : [];
               const sLines = sItems.map((it, idx) => {
-                const label = (it.title || it.location || 'รายการซ่อม');
+                const loc = String(it.location || '').trim();
+                const ttl = String(it.title || '').trim();
+                const label = (loc && ttl) ? `${loc}: ${ttl}` : (ttl || loc || 'รายการซ่อม');
                 const isDef = it.status === 'เก็บเป็นงานประกันปี' || it.actionPlan === 'เก็บเป็นงานประกันปี';
                 const isSelf = it.status === 'ลูกค้าแก้ไขเอง' || /แก้ไขเอง|หาช่างเอง/.test(it.decision || '');
                 let tail = '';
@@ -3350,7 +3352,7 @@
                     ? `${formatThaiShort(it.repairDate)} – ${formatThaiShort(it.endDate)}`
                     : formatThaiShort(it.repairDate);
                 } else tail = 'รอนัดวันซ่อม';
-                return `<div style="margin-top:2px;">รายการที่ ${idx + 1} ${String(label)} - <strong>${String(tail)}</strong></div>`;
+                return `<div style="margin-top:2px;">รายการที่ ${idx + 1} ${label} - <strong>${tail}</strong></div>`;
               }).join('');
               return `<div style="margin:7px 0 4px;padding:8px 10px;background:#EEF3FB;border:1px solid #CBD8EE;border-radius:10px;font-size:12.5px;color:#13294E;">
             <div><strong>📋 รีพอร์ตสรุปผลสำรวจ:</strong> ${c.surveyItemCount || sItems.length || 0} รายการ</div>
