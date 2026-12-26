@@ -3299,7 +3299,7 @@
             ${canReqActions && needsPayment ? `<button class="btn btn-primary btn-sm" onclick="openPaymentSlipModal('${c.caseId}')">${c.paymentStatus === 'แจ้งโอนแล้ว' ? 'แนบสลิปใหม่' : 'แนบสลิปชำระค่าบริการ'}</button>` : ''}
             ${(c.status === 'แล้วเสร็จแล้ว' || c.status === 'ตรวจรับงานแล้ว' || c.status === 'ปิดงานอัตโนมัติ') ? `<button class="btn btn-ok btn-sm" onclick="openClosure('${c.caseId}')">ดูใบปิดงาน${c.status === 'แล้วเสร็จแล้ว' ? ' & เซ็น' : ''}</button>` : ''}
             ${canReqActions && c.status === 'เลื่อนเวลา' && c.proposedDate && c.proposedTime ? `<button class="btn btn-ok btn-sm" onclick="acceptProposedReschedule('${c.caseId}')">ยืนยันเวลาใหม่</button>` : ''}
-            ${canReqActions && !isCustSurveySent && !isQuoteSent && !isQuoteRevise && c.status !== 'แล้วเสร็จแล้ว' ? `<button class="btn btn-outline btn-sm" onclick="openRescheduleModal('${c.caseId}')">ขอเลื่อนเวลา</button>` : ''}
+            ${canReqActions && !isCustSurveySent && !isQuoteSent && !isQuoteRevise && !['ยืนยันการซ่อม','ยืนยันซ่อมแล้ว','รอเข้าซ่อม','กำลังซ่อม','แล้วเสร็จแล้ว'].includes(c.status) ? `<button class="btn btn-outline btn-sm" onclick="openRescheduleModal('${c.caseId}')">ขอเลื่อนเวลา</button>` : ''}
             ${canReqActions ? `<button class="btn btn-danger btn-sm" onclick="cancelCase('${c.caseId}')">ยกเลิกนัด</button>` : ''}
           </div>`;
         const repLabel = c.reportedBy || ((/โครงการ|ผู้ดูแล|SINTHANEE/i.test(c.note || '')) ? 'โครงการ' : ((/ฝ่ายขาย|\bSALE\d+/i.test(c.note || '')) ? 'ฝ่ายขาย' : ((/นิติ|\bPM\d+/i.test(c.note || '')) ? 'นิติ' : 'ลูกค้า')));
