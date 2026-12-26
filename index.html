@@ -3278,7 +3278,7 @@
           </div>` : '';
         const needsPayment = !isLocked && (!!c.paymentStatus || /ตกลงแก้ไข|เลือกช่างโครงการ/.test(c.quotationDecision || '')) && c.paymentStatus !== 'ชำระแล้ว';
         const canAdminConfirm = isAdmin && !isLocked && (c.apptStatus === 'รอยืนยัน' || c.status === 'รออนุมัติ' || c.status === 'เลื่อนเวลา');
-        const canAdminSendClosure = isAdmin && !isLocked && !isQuoteSent && !isQuoteRevise && ['กำลังซ่อม', 'กำลังดำเนินการ', 'แล้วเสร็จแล้ว'].includes(c.status);
+        const canAdminSendClosure = isAdmin && !isLocked && !isQuoteSent && !isQuoteRevise && ['ยืนยันการซ่อม', 'ยืนยันซ่อมแล้ว', 'รอเข้าซ่อม', 'กำลังซ่อม', 'กำลังดำเนินการ', 'แล้วเสร็จแล้ว'].includes(c.status);
         const canAdminReschedOrCancel = isAdmin && !isLocked && c.status !== 'แล้วเสร็จแล้ว';
         const isCustSurveySent = (!isAdmin && c.status === 'ส่งรีพอร์ตผลสำรวจแล้ว');
         const actionsHtml = isCancelled ? '' : `
@@ -3336,10 +3336,27 @@
                 ? `<button type="button" class="btn btn-outline btn-sm" style="width:auto;min-height:28px;padding:2px 9px;font-size:11.5px;border-color:#86EFAC;color:#166534;" onclick="openCasePhotosModal('${c.caseId}','หลังซ่อม')">ดูรูปหลังซ่อม (${c.afterPhotoCount})</button>`
                 : `<span style="font-size:11.5px;color:var(--muted);">รูปหลังซ่อม: 0</span>`}
             </div>
-            ${(c.surveyItemCount > 0 || c.surveySentDate) ? `<div style="margin:7px 0 4px;padding:8px 10px;background:#EEF3FB;border:1px solid #CBD8EE;border-radius:10px;font-size:12.5px;color:#13294E;">
-            <div><strong>📋 รีพอร์ตสรุปผลสำรวจ:</strong> ${c.surveyItemCount || 0} รายการ${(c.surveyDoneCount || c.surveyWaitPartsCount || c.surveyDeferredCount) ? ` (${[c.surveyDoneCount ? 'เสร็จ ' + c.surveyDoneCount : '', c.surveyWaitPartsCount ? 'รอของ ' + c.surveyWaitPartsCount : '', c.surveyDeferredCount ? 'เก็บประกันปี ' + c.surveyDeferredCount : ''].filter(Boolean).join(' · ')})` : ''}${c.surveySentDate ? ' · ส่งเมื่อ ' + formatThaiShort(c.surveySentDate) : ''}</div>
-            ${c.surveyRepairDate ? `<div style="margin-top:2px;"><strong>วันนัดซ่อมที่เสนอ:</strong> ${formatThaiShort(c.surveyRepairDate)}${c.surveyRepairTime ? ' เวลา ' + c.surveyRepairTime + ' น.' : ''}</div>` : ''}
-          </div>` : ''}${quotationBoxHtml}
+            ${(c.surveyItemCount > 0 || c.surveySentDate) ? (() => {
+              const sItems = Array.isArray(c.surveyItems) ? c.surveyItems : [];
+              const sLines = sItems.map((it, idx) => {
+                const label = (it.title || it.location || 'รายการซ่อม');
+                const isDef = it.status === 'เก็บเป็นงานประกันปี' || it.actionPlan === 'เก็บเป็นงานประกันปี';
+                const isSelf = it.status === 'ลูกค้าแก้ไขเอง' || /แก้ไขเอง|หาช่างเอง/.test(it.decision || '');
+                let tail = '';
+                if (isDef) tail = 'เก็บประกันปี';
+                else if (isSelf) tail = 'ลูกค้าแก้ไขเอง';
+                else if (it.repairDate) {
+                  tail = (it.endDate && it.endDate !== it.repairDate)
+                    ? `${formatThaiShort(it.repairDate)} – ${formatThaiShort(it.endDate)}`
+                    : formatThaiShort(it.repairDate);
+                } else tail = 'รอนัดวันซ่อม';
+                return `<div style="margin-top:2px;">รายการที่ ${idx + 1} ${String(label)} - <strong>${String(tail)}</strong></div>`;
+              }).join('');
+              return `<div style="margin:7px 0 4px;padding:8px 10px;background:#EEF3FB;border:1px solid #CBD8EE;border-radius:10px;font-size:12.5px;color:#13294E;">
+            <div><strong>📋 รีพอร์ตสรุปผลสำรวจ:</strong> ${c.surveyItemCount || sItems.length || 0} รายการ</div>
+            ${sLines}
+          </div>`;
+            })() : ''}${quotationBoxHtml}
           </div>
           ${actionsHtml}
         </div>`;
