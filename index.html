@@ -883,6 +883,18 @@
     </div>
     <div id="lightbox" class="lightbox hidden" onclick="this.classList.add('hidden')"><img id="lightboxImg" src="" alt="zoom" /></div>
 
+    <!-- Modal: Case Photos Viewer (ดูรูปก่อนซ่อม / หลังซ่อม) -->
+    <div id="casePhotosModal" class="modal-backdrop hidden">
+      <div class="modal-sheet" style="max-height:90vh;overflow-y:auto;">
+        <div class="section-title" style="display:flex;align-items:center;justify-content:space-between;">
+          <span id="cpModalTitle">รูปภาพประกอบ</span>
+          <button type="button" class="btn btn-outline btn-sm" style="width:auto;min-height:32px;padding:0 12px;" onclick="closeCasePhotosModal()">ปิด</button>
+        </div>
+        <p class="desc" id="cpModalMeta" style="margin-bottom:8px;"></p>
+        <div id="cpModalBody"></div>
+      </div>
+    </div>
+
     <!-- Modal: Admin Survey Report Builder (Unlimited items, 2 categories: ในประกัน / หมดประกัน, ≤5 photos/item) -->
     <div id="surveyReportModal" class="modal-backdrop hidden">
       <div class="modal-sheet" style="max-height:92vh;overflow-y:auto;">
@@ -891,13 +903,17 @@
           <button type="button" class="btn btn-outline btn-sm" onclick="closeSurveyReportModal()">ปิด</button>
         </div>
         <p class="desc" id="srModalMeta"></p>
-        <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <div id="srCustomerSummary" style="margin-bottom:10px;"></div>
+        <div id="srInWarrantyBox" style="margin-bottom:10px;"></div>
+        <div id="srOutWarrantyBox" style="margin-bottom:10px;"></div>
+        <div style="display:flex;gap:8px;margin:10px 0;">
           <button type="button" class="btn btn-ok btn-sm" style="flex:1;" onclick="addSurveyItemRow('ในประกัน')">+ เพิ่มข้อในประกัน</button>
           <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="addSurveyItemRow('หมดประกัน')">+ เพิ่มข้อหมดประกัน</button>
         </div>
-        <div id="srInWarrantyBox" style="margin-bottom:10px;"></div>
-        <div id="srOutWarrantyBox" style="margin-bottom:10px;"></div>
-        <div style="padding:10px;background:#F4F7FC;border:1px solid #CBD8EE;border-radius:10px;margin:10px 0;">
+        <div id="srCompleteToggleWrap" style="margin:10px 0;">
+          <button type="button" id="srCompleteConfirmBtn" class="btn btn-outline" style="width:100%;border-color:#13294E;color:#13294E;font-weight:700;" onclick="toggleSrItemsComplete()">งานครบตามที่ลูกค้าแจ้ง</button>
+        </div>
+        <div id="srScheduleBox" class="hidden" style="padding:10px;background:#F4F7FC;border:1px solid #CBD8EE;border-radius:10px;margin:10px 0;">
           <div style="font-size:12.5px;font-weight:700;color:#13294E;margin-bottom:6px;">เลือกวันนัดซ่อมส่งให้ลูกค้ายืนยัน</div>
           <div style="display:flex;gap:8px;">
             <div style="flex:1;">
@@ -1125,13 +1141,13 @@
     <!-- Modal: Request Reschedule (ลูกค้า / นิติ / ฝ่ายขาย) -->
     <div id="rescheduleModal" class="modal-backdrop hidden">
       <div class="modal-sheet">
-        <div class="modal-head">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
           <strong style="color:#13294E;font-size:15px;">ขอเลื่อนเวลานัดหมาย</strong>
-          <button type="button" class="btn btn-outline btn-sm" onclick="closeRescheduleModal()">ปิด</button>
+          <button type="button" class="btn btn-outline btn-sm" style="width:auto;min-height:32px;padding:0 12px;" onclick="closeRescheduleModal()">ปิด</button>
         </div>
         <p class="desc" id="reschedMeta" style="margin-bottom:6px;"></p>
-        <p class="desc" style="margin-bottom:8px;font-size:11.5px;">วันอาทิตย์ปิด · วันที่มีนัดเต็มหรือถูกบล็อกจะเลือกไม่ได้ (ล่วงหน้าอย่างน้อย 1 วัน)</p>
-        <div class="date-strip" id="reschedDateStrip"></div>
+        <p class="desc" style="margin-bottom:8px;font-size:11.5px;">แตะเลือกวันที่ว่างจากปฏิทินด้านล่าง · ล่วงหน้าอย่างน้อย 1 วัน (วันอาทิตย์ปิดรับงาน)</p>
+        <div id="reschedDateStrip" style="margin-bottom:8px;"></div>
         <div class="other-date-row">
           <span>หรือเลือกวันที่อื่น:</span>
           <input type="date" id="reschedDate" onchange="selectReschedDate(this.value, true)" />
@@ -3228,8 +3244,7 @@
           </div>` : '';
         const needsPayment = !isLocked && (!!c.paymentStatus || /ตกลงแก้ไข|เลือกช่างโครงการ/.test(c.quotationDecision || '')) && c.paymentStatus !== 'ชำระแล้ว';
         const canAdminConfirm = isAdmin && !isLocked && (c.apptStatus === 'รอยืนยัน' || c.status === 'รออนุมัติ' || c.status === 'เลื่อนเวลา');
-        const canAdminStartRepair = isAdmin && isApproved && !['กำลังซ่อม', 'ส่งใบเสนอราคาแล้ว', 'รอเสนอราคา', 'ขอปรับแก้ใบเสนอราคา', 'แล้วเสร็จแล้ว'].includes(c.status);
-        const canAdminSendClosure = isAdmin && isApproved && !isQuoteSent && !isQuoteRevise;
+        const canAdminSendClosure = isAdmin && !isLocked && !isQuoteSent && !isQuoteRevise && ['กำลังซ่อม', 'กำลังดำเนินการ', 'แล้วเสร็จแล้ว'].includes(c.status);
         const canAdminReschedOrCancel = isAdmin && !isLocked && c.status !== 'แล้วเสร็จแล้ว';
         const actionsHtml = isCancelled ? '' : `
           <div class="case-actions">
@@ -3238,7 +3253,6 @@
             ${(c.surveyItemCount > 0 || c.surveySentDate || ['ส่งรีพอร์ตผลสำรวจแล้ว','ยืนยันซ่อมแล้ว','รอเข้าซ่อม','กำลังซ่อม'].includes(c.status)) ? `<button class="btn btn-ok btn-sm" onclick="openSurveyViewModal('${c.caseId}')">${(!isAdmin && (c.status === 'ส่งรีพอร์ตผลสำรวจแล้ว' || c.surveyPendingCount > 0) && !['แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ปิดงาน (ลูกค้าดำเนินการเอง)'].includes(c.status)) ? 'ดูรีพอร์ต & ยืนยันซ่อม' : 'ดูรีพอร์ตผลสำรวจ'}</button>` : ''}
             ${canReqActions && (c.surveyItemCount > 0 || c.surveySentDate) && ['ส่งรีพอร์ตผลสำรวจแล้ว','รอเข้าซ่อม'].includes(c.status) ? `<button class="btn btn-outline btn-sm" onclick="openSurveyViewModal('${c.caseId}', true)">ขอเลื่อนคิวซ่อม</button>` : ''}
             ${isAdmin && isApproved && isPaidConsent ? `<button class="btn btn-primary btn-sm" onclick="openQuotationModal('${c.caseId}')">${isQuoteRevise ? 'ส่งใบเสนอราคาฉบับปรับแก้' : (isQuoteSent ? 'แก้ไขใบเสนอราคา' : 'ส่งใบเสนอราคา')}</button>` : ''}
-            ${canAdminStartRepair ? `<button class="btn btn-outline btn-sm" onclick="adminChangeStatus('${c.caseId}', 'กำลังซ่อม')">เริ่มซ่อม</button>` : ''}
             ${isAdmin && needsPayment ? `<button class="btn btn-ok btn-sm" onclick="openAdminPaymentModal('${c.caseId}')">ยืนยันรับชำระค่าบริการ</button>` : ''}
             ${canAdminSendClosure ? `<button class="btn btn-outline btn-sm" onclick="openClosureModal('${c.caseId}')">${c.status === 'แล้วเสร็จแล้ว' ? 'ส่งใบปิดงานใหม่' : 'ส่งใบปิดงาน'}</button>` : ''}
             ${isAdmin && isApproved && !isQuoteSent && !isQuoteRevise && !['แล้วเสร็จแล้ว','รอเข้าซ่อม','กำลังซ่อม','ยืนยันซ่อมแล้ว'].includes(c.status) ? `<button class="btn btn-outline btn-sm" onclick="adminMarkNoRepair('${c.caseId}')">ไม่ต้องแก้ไข</button>` : ''}
@@ -3279,7 +3293,14 @@
             ${c.rescheduleReason && c.status === 'เลื่อนเวลา' ? `<div style="color:#9A4B00;"><strong>เหตุผลขอเลื่อน:</strong> ${c.rescheduleReason}</div>` : ''}
             ${c.closeMethod ? `<div><strong>วิธีปิดงาน:</strong> ${c.closeMethod}</div>` : ''}
             ${isCancelled && (c.cancelReason || c.note) ? `<div style="color:#b42318;"><strong>เหตุผลยกเลิก:</strong> ${c.cancelReason || c.note}</div>` : ''}
-            <div style="font-size:12px;color:var(--muted);">รูปก่อนซ่อม: ${c.beforePhotoCount || 0} · รูปหลังซ่อม: ${c.afterPhotoCount || 0}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 2px;">
+              ${(c.beforePhotoCount || 0) > 0
+                ? `<button type="button" class="btn btn-outline btn-sm" style="width:auto;min-height:28px;padding:2px 9px;font-size:11.5px;border-color:#CBD8EE;color:#13294E;" onclick="openCasePhotosModal('${c.caseId}','ก่อนซ่อม')">ดูรูปก่อนซ่อม (${c.beforePhotoCount})</button>`
+                : `<span style="font-size:11.5px;color:var(--muted);">รูปก่อนซ่อม: 0</span>`}
+              ${(c.afterPhotoCount || 0) > 0
+                ? `<button type="button" class="btn btn-outline btn-sm" style="width:auto;min-height:28px;padding:2px 9px;font-size:11.5px;border-color:#86EFAC;color:#166534;" onclick="openCasePhotosModal('${c.caseId}','หลังซ่อม')">ดูรูปหลังซ่อม (${c.afterPhotoCount})</button>`
+                : `<span style="font-size:11.5px;color:var(--muted);">รูปหลังซ่อม: 0</span>`}
+            </div>
             ${(c.surveyItemCount > 0 || c.surveySentDate) ? `<div style="margin:7px 0 4px;padding:8px 10px;background:#EEF3FB;border:1px solid #CBD8EE;border-radius:10px;font-size:12.5px;color:#13294E;">
             <div><strong>📋 รีพอร์ตสรุปผลสำรวจ:</strong> ${c.surveyItemCount || 0} รายการ${(c.surveyDoneCount || c.surveyWaitPartsCount || c.surveyDeferredCount) ? ` (${[c.surveyDoneCount ? 'เสร็จ ' + c.surveyDoneCount : '', c.surveyWaitPartsCount ? 'รอของ ' + c.surveyWaitPartsCount : '', c.surveyDeferredCount ? 'เก็บประกันปี ' + c.surveyDeferredCount : ''].filter(Boolean).join(' · ')})` : ''}${c.surveySentDate ? ' · ส่งเมื่อ ' + formatThaiShort(c.surveySentDate) : ''}</div>
             ${c.surveyRepairDate ? `<div style="margin-top:2px;"><strong>วันนัดซ่อมที่เสนอ:</strong> ${formatThaiShort(c.surveyRepairDate)}${c.surveyRepairTime ? ' เวลา ' + c.surveyRepairTime + ' น.' : ''}</div>` : ''}
@@ -3356,30 +3377,116 @@
       } finally { hideLoading(); }
     }
 
+    function changeReschedCalMonth(delta) {
+      const now = new Date();
+      let y = (state.reschedCalYear !== undefined) ? state.reschedCalYear : now.getFullYear();
+      let m = (state.reschedCalMonth !== undefined) ? state.reschedCalMonth : now.getMonth();
+      m += delta;
+      if (m < 0) { m = 11; y--; }
+      if (m > 11) { m = 0; y++; }
+      state.reschedCalYear = y;
+      state.reschedCalMonth = m;
+      renderReschedDateStrip();
+    }
+
+    function jumpToCurrentReschedCalMonth() {
+      const now = new Date();
+      state.reschedCalYear = now.getFullYear();
+      state.reschedCalMonth = now.getMonth();
+      renderReschedDateStrip();
+    }
+
     function renderReschedDateStrip() {
       const strip = document.getElementById('reschedDateStrip');
       if (!strip) return;
       const isAdmin = state.role === 'ผู้ดูแล';
-      const todayYmd = toLocalYMD(new Date());
+      const now = new Date();
+      const todayYmd = toLocalYMD(now);
       const minDate = isAdmin ? '' : addWorkingDaysNoSun(todayYmd, 1);
-      const dEl = document.getElementById('reschedDate');
-      if (dEl) dEl.min = minDate;
-      const start = minDate ? new Date(minDate + 'T00:00:00') : new Date(new Date().setHours(0,0,0,0));
-      let html = '';
-      for (let i = 0; i < 16; i++) {
-        const d = new Date(start.getTime() + i * 86400000);
+
+      if (state.reschedCalYear === undefined || state.reschedCalMonth === undefined) {
+        const ref = state.reschedDate ? new Date(state.reschedDate + 'T00:00:00')
+                  : ((!isAdmin && minDate) ? new Date(minDate + 'T00:00:00') : now);
+        state.reschedCalYear = ref.getFullYear();
+        state.reschedCalMonth = ref.getMonth();
+      }
+      const y = state.reschedCalYear;
+      const m = state.reschedCalMonth;
+      const firstDow = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const isCurrentMonth = (y === now.getFullYear() && m === now.getMonth());
+
+      let cells = '';
+      for (let i = 0; i < firstDow; i++) {
+        cells += '<div class="book-cal-cell empty"></div>';
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const d = new Date(y, m, day);
         const ymd = toLocalYMD(d);
         const dow = d.getDay();
+        const isSunday = dow === 0;
+        const isToday = ymd === todayYmd;
+        const isPast = ymd < todayYmd;
         const blocked = isDateFullBlocked(ymd);
-        const full = !blocked && dow !== 0 && isDateQuotaFull(ymd);
-        const isClosed = dow === 0 || blocked || full;
-        const sel = state.reschedDate === ymd && !isClosed ? 'selected' : '';
-        const lbl = dow === 0 ? 'ปิด' : (blocked ? 'งดรับ' : (full ? 'เต็ม' : (dow === 5 ? 'ศ.2คิว' : 'ว่าง')));
-        const cls = isClosed ? (full ? 'closed full' : 'closed') : 'open';
-        html += `<button type="button" class="date-card ${cls} ${sel}" ${isClosed ? 'disabled' : ''} onclick="selectReschedDate('${ymd}', false)">
-          <span class="d-dow">${TH_DOW[dow]}</span><span class="d-day">${d.getDate()}</span><span class="d-mon">${TH_MON[d.getMonth()]}</span><span class="d-stat">${lbl}</span></button>`;
+        const full = !blocked && !isSunday && isDateQuotaFull(ymd);
+        const beforeMin = !isAdmin && minDate && ymd < minDate;
+        const isClosed = isSunday || blocked || beforeMin || (!isAdmin && (isPast || isToday));
+        const isDisabled = isAdmin ? false : (isClosed || full);
+        const sel = (state.reschedDate === ymd && !isDisabled) ? 'selected' : '';
+        const isNySpecial = (m === 11 && day === 31) || (m === 0 && day === 1);
+
+        let cls = 'open';
+        let lbl = 'ว่าง';
+        if (isToday) {
+          cls = isSunday ? 'today sunday' : 'today';
+          lbl = 'วันนี้';
+        } else if (isSunday) {
+          cls = isPast ? 'sunday past-sun' : 'sunday';
+          lbl = '';
+        } else if (isPast) {
+          cls = 'past';
+          lbl = '';
+        } else if (blocked || beforeMin) {
+          cls = 'closed';
+          lbl = 'ปิดรับงาน';
+        } else if (full) {
+          cls = 'full';
+          lbl = 'คิวเต็ม';
+        }
+        const nyCls = isNySpecial ? 'ny-special' : '';
+        const stHtml = lbl ? `<span class="c-st">${lbl}</span>` : '';
+        const pinHtml = sel ? `<span class="book-cal-pin" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#13294E"><path d="M12 1.5l2.35 6.95L21.5 11l-7.15 2.55L12 20.5l-2.35-6.95L2.5 11l7.15-2.55L12 1.5z"/><circle cx="19.5" cy="4.5" r="1.4"/><circle cx="4.5" cy="18.5" r="1.2"/></svg></span>` : '';
+        cells += `<button type="button" class="book-cal-cell ${cls} ${sel} ${nyCls}" ${isDisabled ? 'disabled' : ''} onclick="selectReschedDate('${ymd}', false)">
+          ${pinHtml}<span class="c-day">${day}</span>${stHtml}
+        </button>`;
       }
-      strip.innerHTML = html;
+
+      const pickedHtml = state.reschedDate
+        ? `<span class="book-cal-picked"><span class="ny-star">✦</span> วันที่เลือก: ${formatThaiShort(state.reschedDate)}</span>`
+        : `<span class="book-cal-picked" style="color:var(--muted);font-weight:500;">แตะวันที่ว่างเพื่อเลือกคิว</span>`;
+      const jumpBtn = !isCurrentMonth
+        ? `<button type="button" class="book-cal-jump" onclick="jumpToCurrentReschedCalMonth()">กลับเดือนนี้</button>`
+        : '';
+
+      strip.innerHTML = `
+        <div class="book-cal-nav">
+          <button type="button" class="book-cal-btn" onclick="changeReschedCalMonth(-1)" aria-label="เดือนก่อนหน้า">‹</button>
+          <div class="book-cal-title-wrap">
+            <div class="book-cal-title">${TH_MON_FULL[m]} ${y + 543}</div>
+          </div>
+          <button type="button" class="book-cal-btn" onclick="changeReschedCalMonth(1)" aria-label="เดือนถัดไป">›</button>
+        </div>
+        <div class="book-cal-legend">
+          <span><i class="book-cal-dot" style="background:#34C77B;"></i>ว่าง</span>
+          <span><i class="book-cal-dot" style="background:#EF4444;"></i>คิวเต็ม</span>
+          <span><i class="book-cal-dot" style="background:#9CA3AF;"></i>ปิดรับงาน</span>
+          <span><i class="book-cal-dot" style="background:#D4AF37;"></i>วันนี้</span>
+        </div>
+        <div class="book-cal-dow">
+          <span>อา.</span><span>จ.</span><span>อ.</span><span>พ.</span><span>พฤ.</span><span>ศ.</span><span>ส.</span>
+        </div>
+        <div class="book-cal-grid">${cells}</div>
+        <div class="book-cal-footer">${pickedHtml}${jumpBtn}</div>`;
     }
 
     async function selectReschedDate(ymd, fromPicker) {
@@ -3449,6 +3556,8 @@
       }
       state.reschedDate = '';
       state.reschedSlot = '';
+      state.reschedCalYear = undefined;
+      state.reschedCalMonth = undefined;
       const c = (state.cases || []).find(x => x.caseId === caseId);
       const rEl = document.getElementById('reschedReason');
       if (rEl) rEl.value = '';
@@ -4004,13 +4113,86 @@ function openQuotationSignModal(caseId) {
       return 'background:#FFF7ED;color:#9A3412;border:1px solid #FDBA74;';
     }
 
+    let _srItemsConfirmedComplete = false;
+
+    function openCasePhotosModal(caseId, filterType) {
+      const c = (state.cases || []).find(x => x.caseId === caseId);
+      if (!c) return;
+      const allPhotos = Array.isArray(c.photos) ? c.photos : [];
+      const list = filterType ? allPhotos.filter(p => p.type === filterType) : allPhotos;
+      document.getElementById('cpModalTitle').textContent = `รูปภาพ${filterType ? filterType : 'ประกอบ'} (${list.length})`;
+      document.getElementById('cpModalMeta').textContent = `เคส ${c.caseId} · บ้าน ${c.houseNo || ''}`;
+      if (!list.length) {
+        document.getElementById('cpModalBody').innerHTML = '<div style="padding:14px;text-align:center;color:var(--muted);">ไม่มีรูปภาพ</div>';
+      } else {
+        document.getElementById('cpModalBody').innerHTML = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">' +
+          list.map((p, i) => {
+            const src = p.thumbUrl || p.url || '';
+            return `<div style="position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;border:1px solid #D9CEC8;background:#F1F5F9;">
+              <img src="${src}" alt="รูปที่ ${i+1}" onclick="zoomImg('${src}')" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" />
+            </div>`;
+          }).join('') + '</div>';
+      }
+      document.getElementById('casePhotosModal').classList.remove('hidden');
+    }
+    function closeCasePhotosModal() {
+      document.getElementById('casePhotosModal').classList.add('hidden');
+    }
+
+    function toggleSrItemsComplete() {
+      _srItemsConfirmedComplete = !_srItemsConfirmedComplete;
+      updateSrScheduleVisibility();
+    }
+
+    function updateSrScheduleVisibility() {
+      const btn = document.getElementById('srCompleteConfirmBtn');
+      const box = document.getElementById('srScheduleBox');
+      if (!btn || !box) return;
+      const hasRepairRoundItem = _srItems.some(it =>
+        it.warrantyType === 'หมดประกัน' || it.actionPlan !== 'เก็บเป็นงานประกันปี'
+      );
+      if (_srItemsConfirmedComplete) {
+        btn.textContent = '✓ ยืนยันงานครบตามที่ลูกค้าแจ้งแล้ว';
+        btn.style.background = '#DCFCE7';
+        btn.style.borderColor = '#166534';
+        btn.style.color = '#166534';
+      } else {
+        btn.textContent = 'งานครบตามที่ลูกค้าแจ้ง';
+        btn.style.background = '#fff';
+        btn.style.borderColor = '#13294E';
+        btn.style.color = '#13294E';
+      }
+      if (_srItemsConfirmedComplete && hasRepairRoundItem) {
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
     function openSurveyReportModal(caseId) {
       _srCaseId = caseId;
       _srItems = [];
+      _srItemsConfirmedComplete = false;
       const c = (state.cases || []).find(x => x.caseId === caseId) || {};
       document.getElementById('srModalMeta').textContent = `เคส ${caseId} · บ้าน ${c.houseNo || ''}`;
+      // Item 5: Customer reported details & before-photos summary
+      const custPhotos = (c.photos || []).filter(p => p.type === 'ก่อนซ่อม');
+      const custThumbs = custPhotos.map(p => {
+        const src = p.thumbUrl || p.url || '';
+        return `<img src="${src}" onclick="zoomImg('${src}')" style="width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid #CBD8EE;cursor:pointer;background:#F1F5F9;" />`;
+      }).join('');
+      const sumEl = document.getElementById('srCustomerSummary');
+      if (sumEl) {
+        sumEl.innerHTML = `<div style="padding:10px;background:#F8FAFC;border:1px solid #CBD8EE;border-radius:10px;font-size:12.5px;color:#1E293B;">
+          <div style="font-weight:700;color:#13294E;margin-bottom:4px;">รายละเอียดที่ลูกค้าแจ้งเข้ามา</div>
+          <div><b>ตำแหน่ง:</b> ${c.location || '-'}</div>
+          <div style="margin-top:2px;"><b>รายการ:</b> ${c.description || '-'}</div>
+          ${custThumbs ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">${custThumbs}</div>` : ''}
+        </div>`;
+      }
       document.getElementById('srRepairDate').value = c.surveyRepairDate || '';
       if (c.surveyRepairTime) document.getElementById('srRepairTime').value = c.surveyRepairTime.slice(0,5);
+      updateSrScheduleVisibility();
       document.getElementById('surveyReportModal').classList.remove('hidden');
       if (c.surveyItemCount > 0 || c.surveySentDate) {
         showLoading('กำลังโหลดรีพอร์ต...');
@@ -4028,6 +4210,13 @@ function openQuotationSignModal(caseId) {
             itemRepairDate: it.itemRepairDate || '',
             itemRepairTime: it.itemRepairTime || '',
             reschedNote: it.reschedNote || '',
+            itemNote: it.itemNote || '',
+            chargeType: it.chargeType || (it.warrantyType === 'หมดประกัน' ? 'มีค่าบริการ' : ''),
+            price: it.price || '',
+            itemQuoteUrl: it.itemQuoteUrl || '',
+            quoteFileName: '',
+            quoteBase64: '',
+            quoteMimeType: '',
           }));
           if (r.repairDate) document.getElementById('srRepairDate').value = r.repairDate;
           if (r.repairTime) document.getElementById('srRepairTime').value = r.repairTime.slice(0,5);
@@ -4039,11 +4228,16 @@ function openQuotationSignModal(caseId) {
     }
     function closeSurveyReportModal() { document.getElementById('surveyReportModal').classList.add('hidden'); }
     function addSurveyItemRow(type) {
+      const isOut = (type === 'หมดประกัน');
       _srItems.push({
-        warrantyType: type === 'หมดประกัน' ? 'หมดประกัน' : 'ในประกัน',
+        warrantyType: isOut ? 'หมดประกัน' : 'ในประกัน',
         location: '', detail: '', solution: '', photos: [],
         actionPlan: 'ซ่อมรอบนี้', itemStatus: 'รอตัดสินใจ',
-        itemRepairDate: '', itemRepairTime: ''
+        itemRepairDate: '', itemRepairTime: '',
+        itemNote: '',
+        chargeType: isOut ? 'มีค่าบริการ' : '',
+        price: '',
+        itemQuoteUrl: '', quoteFileName: '', quoteBase64: '', quoteMimeType: '',
       });
       renderSurveyBuilder();
     }
@@ -4056,8 +4250,35 @@ function openQuotationSignModal(caseId) {
       _srItems[idx][field] = val;
       if (field === 'actionPlan') {
         _srItems[idx].itemStatus = (val === 'เก็บเป็นงานประกันปี') ? 'เก็บเป็นงานประกันปี' : 'รอตัดสินใจ';
+        if (val === 'เก็บเป็นงานประกันปี') _srItems[idx].itemRepairDate = '';
+        renderSurveyBuilder();
+      } else if (field === 'chargeType') {
+        if (val === 'ไม่คิดค่าบริการ') {
+          _srItems[idx].price = '';
+          _srItems[idx].quoteBase64 = '';
+          _srItems[idx].quoteFileName = '';
+        }
         renderSurveyBuilder();
       }
+    }
+    function handleSurveyQuoteFile(idx, ev) {
+      const file = ev.target.files && ev.target.files[0];
+      ev.target.value = '';
+      if (!file || !_srItems[idx]) return;
+      const reader = new FileReader();
+      showLoading('กำลังอ่านไฟล์ใบเสนอราคา...');
+      reader.onload = () => {
+        _srItems[idx].quoteBase64 = reader.result;
+        _srItems[idx].quoteMimeType = file.type || 'application/pdf';
+        _srItems[idx].quoteFileName = file.name || 'quotation.pdf';
+        hideLoading();
+        renderSurveyBuilder();
+      };
+      reader.onerror = () => {
+        hideLoading();
+        toast('อ่านไฟล์ไม่สำเร็จ');
+      };
+      reader.readAsDataURL(file);
     }
     async function handleSurveyItemPhotos(idx, ev) {
       const files = Array.from(ev.target.files || []);
@@ -4100,12 +4321,51 @@ function openQuotationSignModal(caseId) {
             <button type="button" onclick="removeSurveyItemPhoto(${idx}, ${pIdx})" style="position:absolute;top:2px;right:2px;width:19px;height:19px;border:none;border-radius:50%;background:rgba(185,28,28,0.92);color:#fff;font-size:11px;line-height:19px;padding:0;cursor:pointer;">×</button>
           </div>`;
         }).join('');
+        const isDeferred = (!isOut && it.actionPlan === 'เก็บเป็นงานประกันปี');
         const planSelect = !isOut ? `
           <div style="display:flex;gap:6px;margin-bottom:6px;">
-            <button type="button" onclick="updateSurveyItemField(${idx}, 'actionPlan', 'ซ่อมรอบนี้')" style="flex:1;min-height:30px;font-size:11.5px;font-weight:700;border-radius:8px;border:1px solid ${it.actionPlan !== 'เก็บเป็นงานประกันปี' ? '#166534' : '#CBD5E1'};background:${it.actionPlan !== 'เก็บเป็นงานประกันปี' ? '#DCFCE7' : '#fff'};color:${it.actionPlan !== 'เก็บเป็นงานประกันปี' ? '#166534' : '#475569'};cursor:pointer;">ซ่อมรอบนี้</button>
-            <button type="button" onclick="updateSurveyItemField(${idx}, 'actionPlan', 'เก็บเป็นงานประกันปี')" style="flex:1;min-height:30px;font-size:11.5px;font-weight:700;border-radius:8px;border:1px solid ${it.actionPlan === 'เก็บเป็นงานประกันปี' ? '#075985' : '#CBD5E1'};background:${it.actionPlan === 'เก็บเป็นงานประกันปี' ? '#E0F2FE' : '#fff'};color:${it.actionPlan === 'เก็บเป็นงานประกันปี' ? '#075985' : '#475569'};cursor:pointer;">เก็บเป็นงานประกันปี</button>
+            <button type="button" onclick="updateSurveyItemField(${idx}, 'actionPlan', 'ซ่อมรอบนี้')" style="flex:1;min-height:30px;font-size:11.5px;font-weight:700;border-radius:8px;border:1px solid ${!isDeferred ? '#166534' : '#CBD5E1'};background:${!isDeferred ? '#DCFCE7' : '#fff'};color:${!isDeferred ? '#166534' : '#475569'};cursor:pointer;">ซ่อมรอบนี้</button>
+            <button type="button" onclick="updateSurveyItemField(${idx}, 'actionPlan', 'เก็บเป็นงานประกันปี')" style="flex:1;min-height:30px;font-size:11.5px;font-weight:700;border-radius:8px;border:1px solid ${isDeferred ? '#075985' : '#CBD5E1'};background:${isDeferred ? '#E0F2FE' : '#fff'};color:${isDeferred ? '#075985' : '#475569'};cursor:pointer;">เก็บเป็นงานประกันปี</button>
           </div>` : '';
-        const statusOpts = SR_STATUS_LIST.map(st => `<option value="${st}" ${it.itemStatus === st ? 'selected' : ''}>${st}</option>`).join('');
+
+        // Item 8: In-warranty has NO status dropdown; shows repair date + note (and hides date when เก็บเป็นงานประกันปี)
+        let extraFieldsHtml = '';
+        if (!isOut) {
+          extraFieldsHtml = isDeferred
+            ? `<div style="margin-bottom:6px;">
+                 <input type="text" placeholder="หมายเหตุ (เช่น เก็บสีพร้อมรอบประกันปี)" value="${(it.itemNote||'').replace(/"/g,'&quot;')}" oninput="updateSurveyItemField(${idx}, 'itemNote', this.value)" style="min-height:34px;font-size:12px;margin:0;" />
+               </div>`
+            : `<div style="margin-bottom:6px;">
+                 <label style="font-size:11.5px;color:#166534;font-weight:700;margin:0 0 3px;">วันนัดเข้าซ่อมข้อนี้</label>
+                 <input type="date" value="${it.itemRepairDate || ''}" onchange="updateSurveyItemField(${idx}, 'itemRepairDate', this.value)" style="min-height:34px;font-size:12px;margin:0 0 6px;" />
+                 <input type="text" placeholder="หมายเหตุ (ถ้ามี)" value="${(it.itemNote||'').replace(/"/g,'&quot;')}" oninput="updateSurveyItemField(${idx}, 'itemNote', this.value)" style="min-height:34px;font-size:12px;margin:0;" />
+               </div>`;
+        } else {
+          // Item 10: Out-of-warranty charge toggle + quotation upload + note
+          const isFree = (it.chargeType === 'ไม่คิดค่าบริการ');
+          const quoteStatusTxt = it.quoteFileName
+            ? `<span style="color:#166534;font-weight:600;">แนบแล้ว: ${it.quoteFileName}</span>`
+            : (it.itemQuoteUrl ? `<a href="${it.itemQuoteUrl}" target="_blank" style="color:#13294E;font-weight:600;">เปิดใบเสนอราคาที่แนบไว้</a>` : '<span style="color:var(--muted);">ยังไม่ได้แนบไฟล์</span>');
+          extraFieldsHtml = `
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+              <button type="button" onclick="updateSurveyItemField(${idx}, 'chargeType', 'มีค่าบริการ')" style="flex:1;min-height:30px;font-size:11.5px;font-weight:700;border-radius:8px;border:1px solid ${!isFree ? '#92400E' : '#CBD5E1'};background:${!isFree ? '#FEF3C7' : '#fff'};color:${!isFree ? '#92400E' : '#475569'};cursor:pointer;">มีค่าบริการ</button>
+              <button type="button" onclick="updateSurveyItemField(${idx}, 'chargeType', 'ไม่คิดค่าบริการ')" style="flex:1;min-height:30px;font-size:11.5px;font-weight:700;border-radius:8px;border:1px solid ${isFree ? '#166534' : '#CBD5E1'};background:${isFree ? '#DCFCE7' : '#fff'};color:${isFree ? '#166534' : '#475569'};cursor:pointer;">ไม่คิดค่าบริการ</button>
+            </div>
+            ${!isFree ? `<div style="padding:8px;background:#fff;border:1px solid #FDE68A;border-radius:8px;margin-bottom:6px;">
+              <input type="number" inputmode="decimal" placeholder="ราคาประมาณการ (บาท)" value="${it.price || ''}" oninput="updateSurveyItemField(${idx}, 'price', this.value)" style="min-height:34px;font-size:12px;margin-bottom:6px;" />
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;">
+                <label class="btn btn-outline btn-sm" style="width:auto;min-height:30px;padding:0 10px;font-size:11.5px;margin:0;cursor:pointer;">
+                  📎 แนบใบเสนอราคา (PDF/รูป)
+                  <input type="file" accept="application/pdf,image/*" class="hidden" onchange="handleSurveyQuoteFile(${idx}, event)" />
+                </label>
+                ${quoteStatusTxt}
+              </div>
+            </div>` : ''}
+            <div style="margin-bottom:6px;">
+              <input type="text" placeholder="หมายเหตุ (ถ้ามี)" value="${(it.itemNote||'').replace(/"/g,'&quot;')}" oninput="updateSurveyItemField(${idx}, 'itemNote', this.value)" style="min-height:34px;font-size:12px;margin:0;" />
+            </div>`;
+        }
+
         return `<div style="padding:10px;margin-bottom:9px;border-radius:10px;border:1px solid ${isOut ? '#FCD34D' : '#86EFAC'};background:${isOut ? '#FFFBEB' : '#F0FDF4'};">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
             <strong style="font-size:12.5px;color:${isOut ? '#92400E' : '#166534'};">${isOut ? 'งานหมดประกัน' : 'งานในประกัน'} ข้อ ${num}</strong>
@@ -4115,10 +4375,7 @@ function openQuotationSignModal(caseId) {
           <input type="text" placeholder="ตำแหน่ง เช่น ห้องนอน" value="${(it.location||'').replace(/"/g,'&quot;')}" oninput="updateSurveyItemField(${idx}, 'location', this.value)" style="min-height:34px;font-size:12.5px;margin-bottom:6px;" />
           <input type="text" placeholder="รายการ เช่น พบรอยร้าวผนัง" value="${(it.detail||'').replace(/"/g,'&quot;')}" oninput="updateSurveyItemField(${idx}, 'detail', this.value)" style="min-height:34px;font-size:12.5px;margin-bottom:6px;" />
           <textarea placeholder="แนวทางแก้ไข" oninput="updateSurveyItemField(${idx}, 'solution', this.value)" style="min-height:52px;font-size:12.5px;margin-bottom:6px;resize:none;">${it.solution||''}</textarea>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-            <select onchange="updateSurveyItemField(${idx}, 'itemStatus', this.value)" style="min-height:32px;font-size:11.5px;margin:0;">${statusOpts}</select>
-            <input type="date" value="${it.itemRepairDate || ''}" onchange="updateSurveyItemField(${idx}, 'itemRepairDate', this.value)" title="วันนัดซ่อมเฉพาะข้อนี้ (ไม่บังคับ)" style="min-height:32px;font-size:11.5px;margin:0;" />
-          </div>
+          ${extraFieldsHtml}
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             ${thumbs}
             ${(it.photos || []).length < 5 ? `<label style="display:inline-flex;align-items:center;justify-content:center;width:58px;height:58px;border:1.5px dashed #94A3B8;border-radius:8px;font-size:11px;color:#475569;cursor:pointer;margin:0;text-align:center;background:#fff;">+ รูป<br/>(${(it.photos||[]).length}/5)<input type="file" accept="image/*" multiple class="hidden" onchange="handleSurveyItemPhotos(${idx}, event)" /></label>` : ''}
@@ -4133,12 +4390,13 @@ function openQuotationSignModal(caseId) {
       });
       document.getElementById('srInWarrantyBox').innerHTML = inHtml.length ? `<div style="font-size:13px;font-weight:700;color:#166534;margin-bottom:4px;">หมวด 1: งานในประกัน (${inHtml.length} ข้อ)</div>` + inHtml.join('') : '';
       document.getElementById('srOutWarrantyBox').innerHTML = outHtml.length ? `<div style="font-size:13px;font-weight:700;color:#92400E;margin-bottom:4px;">หมวด 2: งานที่หมดประกัน (${outHtml.length} ข้อ)</div>` + outHtml.join('') : '';
+      updateSrScheduleVisibility();
     }
     async function submitAdminSurveyReport() {
       const valid = _srItems.filter(it => (it.location || '').trim() || (it.detail || '').trim());
       if (valid.length === 0) { toast('กรุณากรอกรายละเอียดอย่างน้อย 1 ข้อ'); return; }
-      const repairDate = document.getElementById('srRepairDate').value;
-      const repairTime = document.getElementById('srRepairTime').value;
+      const repairDate = document.getElementById('srScheduleBox').classList.contains('hidden') ? '' : document.getElementById('srRepairDate').value;
+      const repairTime = document.getElementById('srScheduleBox').classList.contains('hidden') ? '' : document.getElementById('srRepairTime').value;
       try {
         showLoading('กำลังอัปโหลดรูปและส่งรีพอร์ต...');
         await callApi('adminSaveSurveyReport', { caseId: _srCaseId, items: valid, repairDate, repairTime });
@@ -4174,8 +4432,12 @@ function openQuotationSignModal(caseId) {
             return `<img src="${src}" onclick="zoomImg('${src}')" style="width:66px;height:66px;object-fit:cover;border-radius:8px;border:1px solid #D9CEC8;cursor:pointer;background:#F1F5F9;" />`;
           }).join('');
           const stBadge = `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;${srStatusBadgeStyle(it.itemStatus)}">${it.itemStatus || 'รอตัดสินใจ'}</span>`;
-          const dateLine = it.itemRepairDate ? `<div style="font-size:11.5px;color:#13294E;margin-top:3px;"><b>วันนัดซ่อมข้อนี้:</b> ${formatThaiShort(it.itemRepairDate)}${it.itemRepairTime ? ' เวลา ' + it.itemRepairTime + ' น.' : ''}</div>` : '';
+          const dateLine = (it.itemRepairDate && it.actionPlan !== 'เก็บเป็นงานประกันปี') ? `<div style="font-size:11.5px;color:#13294E;margin-top:3px;"><b>วันนัดซ่อมข้อนี้:</b> ${formatThaiShort(it.itemRepairDate)}${it.itemRepairTime ? ' เวลา ' + it.itemRepairTime + ' น.' : ''}</div>` : '';
+          const noteLine = it.itemNote ? `<div style="font-size:11.5px;color:#475569;margin-top:3px;"><b>หมายเหตุ:</b> ${it.itemNote}</div>` : '';
           const reschedLine = it.reschedNote ? `<div style="font-size:11.5px;color:#B45309;margin-top:3px;"><b>หมายเหตุเลื่อนซ่อม:</b> ${it.reschedNote}</div>` : '';
+          const quoteInfoLine = isOut ? (it.chargeType === 'ไม่คิดค่าบริการ'
+            ? `<div style="margin-top:4px;display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#DCFCE7;color:#166534;border:1px solid #86EFAC;">ไม่คิดค่าบริการ</div>`
+            : `<div style="margin-top:4px;font-size:12px;color:#92400E;"><b>ค่าบริการ:</b> ${it.price > 0 ? Number(it.price).toLocaleString() + ' บาท' : 'ตามใบเสนอราคา'}${it.itemQuoteUrl ? ` · <a href="${it.itemQuoteUrl}" target="_blank" style="color:#13294E;font-weight:700;">เปิดดูใบเสนอราคา</a>` : ''}</div>`) : '';
 
           let actionHtml = '';
           if (isAdm) {
@@ -4187,7 +4449,7 @@ function openQuotationSignModal(caseId) {
             </div>`;
           } else if (!isOut) {
             if (it.actionPlan === 'เก็บเป็นงานประกันปี' || it.itemStatus === 'เก็บเป็นงานประกันปี') {
-              actionHtml = `<div style="margin-top:6px;font-size:12px;color:#075985;font-weight:600;">📌 รายการนี้ยกยอดไปเก็บเป็นงานประกันปี</div>`;
+              actionHtml = `<div style="margin-top:6px;font-size:12px;color:#075985;font-weight:600;">รายการนี้ยกยอดไปเก็บเป็นงานประกันปี</div>`;
             } else if (!it.customerDecision) {
               actionHtml = `<label class="check-row" style="margin:7px 0 0;padding:7px 9px;background:#fff;border:1px solid #86EFAC;border-radius:8px;font-size:12px;">
                 <input type="checkbox" class="sv-in-chk" value="${it.itemId}" checked />
@@ -4198,16 +4460,29 @@ function openQuotationSignModal(caseId) {
             }
           } else {
             if (!it.customerDecision) {
-              actionHtml = `<div style="margin-top:7px;display:flex;flex-direction:column;gap:5px;font-size:12px;">
-                <label class="check-row" style="margin:0;padding:6px 8px;background:#fff;border:1px solid #FCD34D;border-radius:8px;">
-                  <input type="radio" name="sv_out_${it.itemId}" value="ยินดีจ่ายค่าซ่อมแซม" />
-                  <span>ยินดีจ่ายค่าซ่อมแซม</span>
-                </label>
-                <label class="check-row" style="margin:0;padding:6px 8px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;">
-                  <input type="radio" name="sv_out_${it.itemId}" value="เลือกแก้ไขเอง/หาช่างเอง" />
-                  <span>เลือกแก้ไขเอง / หาช่างเอง</span>
-                </label>
-              </div>`;
+              if (it.chargeType === 'ไม่คิดค่าบริการ') {
+                actionHtml = `<div style="margin-top:7px;display:flex;flex-direction:column;gap:5px;font-size:12px;">
+                  <label class="check-row" style="margin:0;padding:6px 8px;background:#fff;border:1px solid #86EFAC;border-radius:8px;">
+                    <input type="radio" name="sv_out_${it.itemId}" value="ยืนยันซ่อม (ไม่คิดค่าบริการ)" checked />
+                    <span><b>ยืนยันซ่อม</b> (ไม่คิดค่าบริการ)</span>
+                  </label>
+                  <label class="check-row" style="margin:0;padding:6px 8px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;">
+                    <input type="radio" name="sv_out_${it.itemId}" value="เลือกแก้ไขเอง/หาช่างเอง" />
+                    <span>เลือกแก้ไขเอง / หาช่างเอง</span>
+                  </label>
+                </div>`;
+              } else {
+                actionHtml = `<div style="margin-top:7px;display:flex;flex-direction:column;gap:5px;font-size:12px;">
+                  <label class="check-row" style="margin:0;padding:6px 8px;background:#fff;border:1px solid #FCD34D;border-radius:8px;">
+                    <input type="radio" name="sv_out_${it.itemId}" value="ยินดีจ่ายค่าบริการ" />
+                    <span>ยินดีจ่ายค่าบริการ</span>
+                  </label>
+                  <label class="check-row" style="margin:0;padding:6px 8px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;">
+                    <input type="radio" name="sv_out_${it.itemId}" value="เลือกแก้ไขเอง/หาช่างเอง" />
+                    <span>เลือกแก้ไขเอง / หาช่างเอง</span>
+                  </label>
+                </div>`;
+              }
             } else {
               actionHtml = `<div style="margin-top:5px;font-size:12px;color:#0F766E;"><b>การตัดสินใจลูกค้า:</b> ${it.customerDecision}</div>`;
             }
@@ -4220,7 +4495,7 @@ function openQuotationSignModal(caseId) {
             </div>
             <div><b>รายการ:</b> ${it.detail || '-'}</div>
             <div><b>แนวทางแก้ไข:</b> ${it.solution || '-'}</div>
-            ${dateLine}${reschedLine}
+            ${quoteInfoLine}${dateLine}${noteLine}${reschedLine}
             ${imgs ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">${imgs}</div>` : ''}
             ${actionHtml}
           </div>`;
@@ -4234,7 +4509,7 @@ function openQuotationSignModal(caseId) {
           html += `<div style="font-size:13.5px;font-weight:700;color:#92400E;margin:8px 0 6px;">หมวด 2: งานที่หมดประกัน (${outList.length} ข้อ)</div>`;
           if (hasQuote && !quoteConfirmed) {
             html += `<div style="padding:8px 10px;margin-bottom:8px;background:#FEF2F2;border:1px solid #FECACA;border-radius:9px;font-size:12px;color:#991B1B;">
-              <b>⚠️ มีใบเสนอราคา (${Number(r.quotationPrice||0).toLocaleString()} บาท):</b> กรุณากดยืนยันราคาใบเสนอราคาก่อนจึงจะไปขั้นตอนซ่อม/ชำระเงินได้
+              <b>มีใบเสนอราคา (${Number(r.quotationPrice||0).toLocaleString()} บาท):</b> กรุณากดยืนยันราคาใบเสนอราคาก่อนจึงจะไปขั้นตอนซ่อม/ชำระเงินได้
               ${!isAdm ? `<div style="margin-top:6px;"><button type="button" class="btn btn-primary btn-sm" onclick="closeSurveyViewModal();openQuotationSignModal('${r.caseId}')">เปิดยืนยันราคาใบเสนอราคา</button></div>` : ''}
             </div>`;
           }
@@ -4265,7 +4540,7 @@ function openQuotationSignModal(caseId) {
           actionsHtml += `<button type="button" class="btn btn-primary" onclick="submitCustomerSurveyResponse()">ยืนยันรายการที่เลือก</button>`;
         }
         if (!isAdm && (inList.length || outList.length) && !['ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ยกเลิก'].includes(r.caseStatus)) {
-          actionsHtml += `<button type="button" class="btn btn-outline" style="margin-top:8px;" onclick="document.getElementById('svReschedBox')?.classList.toggle('hidden')">📅 ขอเลื่อนคิวซ่อม / เลือกวันซ่อม</button>`;
+          actionsHtml += `<button type="button" class="btn btn-outline" style="margin-top:8px;" onclick="document.getElementById('svReschedBox')?.classList.toggle('hidden')">ขอเลื่อนคิวซ่อม / เลือกวันซ่อม</button>`;
         }
         document.getElementById('svModalActions').innerHTML = actionsHtml;
       } catch (e) {
