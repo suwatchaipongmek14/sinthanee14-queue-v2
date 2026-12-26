@@ -849,29 +849,6 @@
       border: 1.5px solid #FFFFFF; pointer-events: none;
     }
   @keyframes srSpin { to { transform: rotate(360deg); } }
-  
-    /* ===== v4.0 design refresh: navy + gold, calmer ===== */
-    body.ny2027-theme { background: #0E2040; }
-    body.ny2027-theme .app-shell { background: linear-gradient(180deg,#13294E 0,#13294E 164px,#F3F4F7 164px,#F3F4F7 100%); }
-    body.ny2027-theme #nyCanvas { opacity: .35; -webkit-mask-image: linear-gradient(#000 90px, transparent 260px); mask-image: linear-gradient(#000 90px, transparent 260px); z-index: 1; }
-    body.ny2027-theme .app-header { background: #FFFFFF; box-shadow: none; }
-    body.ny2027-theme .app-header::after { height: 3px; background: #D4AF37; }
-    body.ny2027-theme .brand-title { font-size: 15px; }
-    body.ny2027-theme .brand-title::after { content: none; }
-    body.ny2027-theme .brand-sub { font-size: 12px; }
-    body.ny2027-theme .user-badge { background: #F3F4F7; border-color: #DCE0E8; box-shadow: none; }
-    body.ny2027-theme .user-badge::before { display: none; }
-    body.ny2027-theme .ny-banner { font-size: 12px; letter-spacing: 0; padding: 10px 12px 2px; text-shadow: none; }
-    body.ny2027-theme .card, body.ny2027-theme .kpi-card { background: #FFFFFF; border: 1px solid #E1E4EC; box-shadow: 0 2px 10px rgba(14,32,64,.08); backdrop-filter: none; -webkit-backdrop-filter: none; }
-    body.ny2027-theme .section-title { font-size: 17px; line-height: 1.35; }
-    body.ny2027-theme .step-num { box-shadow: none; background: #13294E; }
-    body.ny2027-theme input::placeholder, body.ny2027-theme textarea::placeholder { font-size: 14px; color: #7C8494; }
-    body.ny2027-theme input:not([type=checkbox]):not([type=radio]), body.ny2027-theme select, body.ny2027-theme textarea { border-color: #CDD3DF; }
-    body.ny2027-theme input:focus, body.ny2027-theme select:focus, body.ny2027-theme textarea:focus { border-color: #13294E; }
-    body.ny2027-theme .btn-primary, body.ny2027-theme .sticky-cta button { background: #13294E; border: 0; border-bottom: 3px solid #D4AF37; box-shadow: none; min-height: 50px; }
-    body.ny2027-theme .nav-btn.active .nav-icon-wrap { background: #E8ECF5; box-shadow: none; }
-    body.ny2027-theme .nav-btn.active .nav-icon-wrap::before { display: none; }
-    body.ny2027-theme .bottom-nav.has-6 .nav-btn { font-size: 10px; }
   </style>
 </head>
 <body class="ny2027-theme">
@@ -3353,12 +3330,13 @@
             ${isCancelled && (c.cancelReason || c.note) ? `<div style="color:#b42318;"><strong>เหตุผลยกเลิก:</strong> ${c.cancelReason || c.note}</div>` : ''}
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 2px;">
               ${(c.beforePhotoCount || 0) > 0
-                ? `<button type="button" class="btn btn-outline btn-sm" style="width:auto;min-height:28px;padding:2px 9px;font-size:11.5px;border-color:#CBD8EE;color:#13294E;" onclick="openCasePhotosModal('${c.caseId}','ก่อนซ่อม')">ดูรูปก่อนซ่อม (${c.beforePhotoCount})</button>`
+                ? `<button type="button" id="pbtn-${c.caseId}-before" class="btn btn-outline btn-sm" style="width:auto;min-height:28px;padding:2px 9px;font-size:11.5px;border-color:#CBD8EE;color:#13294E;" onclick="toggleInlineCasePhotos('${c.caseId}','ก่อนซ่อม')">ดูรูปก่อนซ่อม (${c.beforePhotoCount})</button>`
                 : `<span style="font-size:11.5px;color:var(--muted);">รูปก่อนซ่อม: 0</span>`}
               ${(c.afterPhotoCount || 0) > 0
-                ? `<button type="button" class="btn btn-outline btn-sm" style="width:auto;min-height:28px;padding:2px 9px;font-size:11.5px;border-color:#86EFAC;color:#166534;" onclick="openCasePhotosModal('${c.caseId}','หลังซ่อม')">ดูรูปหลังซ่อม (${c.afterPhotoCount})</button>`
+                ? `<button type="button" id="pbtn-${c.caseId}-after" class="btn btn-outline btn-sm" style="width:auto;min-height:28px;padding:2px 9px;font-size:11.5px;border-color:#86EFAC;color:#166534;" onclick="toggleInlineCasePhotos('${c.caseId}','หลังซ่อม')">ดูรูปหลังซ่อม (${c.afterPhotoCount})</button>`
                 : `<span style="font-size:11.5px;color:var(--muted);">รูปหลังซ่อม: 0</span>`}
             </div>
+            <div id="iphotos-${c.caseId}" class="hidden" style="margin:6px 0 4px;"></div>
             ${(c.surveyItemCount > 0 || c.surveySentDate) ? (() => {
               const sItems = Array.isArray(c.surveyItems) ? c.surveyItems : [];
               const sLines = sItems.map((it, idx) => {
@@ -4192,6 +4170,48 @@ function openQuotationSignModal(caseId) {
 
     let _srItemsConfirmedComplete = false;
 
+    function toggleInlineCasePhotos(caseId, filterType) {
+      const box = document.getElementById('iphotos-' + caseId);
+      if (!box) return;
+      const curType = box.getAttribute('data-open-type') || '';
+      const beforeBtn = document.getElementById('pbtn-' + caseId + '-before');
+      const afterBtn = document.getElementById('pbtn-' + caseId + '-after');
+      const c = (state.cases || []).find(x => x.caseId === caseId);
+      if (!c) return;
+      const resetLabels = () => {
+        if (beforeBtn) beforeBtn.textContent = `ดูรูปก่อนซ่อม (${c.beforePhotoCount || 0})`;
+        if (afterBtn) afterBtn.textContent = `ดูรูปหลังซ่อม (${c.afterPhotoCount || 0})`;
+      };
+      if (curType === filterType && !box.classList.contains('hidden')) {
+        box.classList.add('hidden');
+        box.removeAttribute('data-open-type');
+        box.innerHTML = '';
+        resetLabels();
+        return;
+      }
+      const allPhotos = Array.isArray(c.photos) ? c.photos : [];
+      const list = filterType ? allPhotos.filter(p => p.type === filterType) : allPhotos;
+      resetLabels();
+      if (filterType === 'ก่อนซ่อม' && beforeBtn) beforeBtn.textContent = `ซ่อนรูปก่อนซ่อม (${list.length})`;
+      if (filterType === 'หลังซ่อม' && afterBtn) afterBtn.textContent = `ซ่อนรูปหลังซ่อม (${list.length})`;
+      const labelTitle = filterType ? `รูป${filterType} (${list.length})` : `รูปภาพประกอบ (${list.length})`;
+      const gridHtml = list.length
+        ? '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;">' +
+          list.map((p, i) => {
+            const src = p.thumbUrl || p.url || '';
+            return `<div style="position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;border:1px solid #D9CEC8;background:#F1F5F9;">
+              <img src="${src}" alt="รูปที่ ${i+1}" onclick="zoomImg('${src}')" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" />
+            </div>`;
+          }).join('') + '</div>'
+        : '<div style="padding:10px;text-align:center;color:var(--muted);font-size:12px;">ไม่มีรูปภาพ</div>';
+      box.innerHTML = `<div style="padding:9px 10px;background:#F8FAFC;border:1px solid #CBD8EE;border-radius:10px;">
+        <div style="font-size:12px;font-weight:700;color:#13294E;">${labelTitle}</div>
+        ${gridHtml}
+      </div>`;
+      box.setAttribute('data-open-type', filterType);
+      box.classList.remove('hidden');
+    }
+
     function openCasePhotosModal(caseId, filterType) {
       const c = (state.cases || []).find(x => x.caseId === caseId);
       if (!c) return;
@@ -4735,7 +4755,7 @@ function openQuotationSignModal(caseId) {
     function renderSurveyViewDynamic() {
       const r = _svCaseData;
       if (!r) return;
-      document.getElementById('svModalMeta').textContent = `เคส ${r.caseId} · บ้าน ${r.houseNo}${r.repairDate ? ' · วันนัดซ่อมที่เสนอ: ' + formatThaiShort(r.repairDate) + (r.repairTime ? ' เวลา ' + r.repairTime + ' น.' : '') : ''}`;
+      document.getElementById('svModalMeta').innerHTML = `<div>เคส <strong>${r.caseId}</strong> · บ้าน <strong>${r.houseNo}</strong></div>${r.repairDate ? `<div style="margin-top:6px;display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;background:#EEF3FB;border:1px solid #13294E;color:#13294E;font-weight:800;font-size:13px;white-space:nowrap;">📅 วันนัดซ่อม: ${formatThaiShort(r.repairDate)}${r.repairTime ? ' เวลา ' + r.repairTime + ' น.' : ''}</div>` : ''}`;
       const isAdm = (state.role === 'ผู้ดูแล');
       const hasQuote = (r.quotationPrice > 0 || !!r.quotationUrl);
       const quoteConfirmed = /ตกลงแก้ไข|ยืนยันราคา/.test(r.quotationDecision || '');
