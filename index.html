@@ -1693,9 +1693,9 @@
       LIFF_ID: '2013103431-wgficXXd',
     };
 
-    const STATUS_LIST = ['รออนุมัติ','อนุมัติแล้ว','กำลังดำเนินการ','ส่งรีพอร์ตผลสำรวจแล้ว','ยืนยันซ่อมแล้ว','รอเข้าซ่อม','ไม่ต้องแก้ไข','ส่งใบเสนอราคาแล้ว','ขอปรับแก้ใบเสนอราคา','ยืนยันซ่อม (นัดคิวช่างแล้ว)','ยืนยันซ่อม (รอนัดคิวช่าง)','กำลังซ่อม','แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ปิดงาน (ลูกค้าดำเนินการเอง)','ยกเลิก','เลื่อนเวลา'];
+    const STATUS_LIST = ['รออนุมัติ','อนุมัติแล้ว','กำลังดำเนินการ','ส่งรีพอร์ตผลสำรวจแล้ว','ยืนยันการซ่อม','ยืนยันซ่อมแล้ว','รอเข้าซ่อม','ไม่ต้องแก้ไข','ส่งใบเสนอราคาแล้ว','ขอปรับแก้ใบเสนอราคา','ยืนยันซ่อม (นัดคิวช่างแล้ว)','ยืนยันซ่อม (รอนัดคิวช่าง)','กำลังซ่อม','แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ปิดงาน (ลูกค้าดำเนินการเอง)','ยกเลิก','เลื่อนเวลา'];
     const STATUS_BADGE = {
-      'รออนุมัติ': 'b-wait', 'อนุมัติแล้ว': 'b-approved', 'กำลังดำเนินการ': 'b-progress', 'ส่งรีพอร์ตผลสำรวจแล้ว': 'b-follow', 'ยืนยันซ่อมแล้ว': 'b-approved', 'รอเข้าซ่อม': 'b-approved', 'ไม่ต้องแก้ไข': 'b-accepted',
+      'รออนุมัติ': 'b-wait', 'อนุมัติแล้ว': 'b-approved', 'กำลังดำเนินการ': 'b-progress', 'ส่งรีพอร์ตผลสำรวจแล้ว': 'b-follow', 'ยืนยันการซ่อม': 'b-approved', 'ยืนยันซ่อมแล้ว': 'b-approved', 'รอเข้าซ่อม': 'b-approved', 'ไม่ต้องแก้ไข': 'b-accepted',
       'ติดตาม': 'b-follow', 'รอเสนอราคา': 'b-follow', 'ส่งใบเสนอราคาแล้ว': 'b-follow',
       'ขอปรับแก้ใบเสนอราคา': 'b-wait', 'ยืนยันซ่อม (นัดคิวช่างแล้ว)': 'b-approved', 'ยืนยันซ่อม (รอนัดคิวช่าง)': 'b-approved',
       'กำลังซ่อม': 'b-repair', 'แล้วเสร็จแล้ว': 'b-done',
@@ -3188,7 +3188,7 @@
       const canSeePhone = (role === 'นิติ' || role === 'ผู้ดูแล');
       const isAdmin = (role === 'ผู้ดูแล');
       const roleLabel = isAdmin ? 'Admin' : (isSales ? 'ฝ่ายขาย' : role);
-      const isProgressStatus = (st) => (st === 'อนุมัติแล้ว' || st === 'กำลังดำเนินการ' || st === 'ส่งรีพอร์ตผลสำรวจแล้ว' || st === 'ยืนยันซ่อมแล้ว' || st === 'รอเข้าซ่อม' || st === 'ติดตาม' || st === 'รอเสนอราคา' || st === 'ส่งใบเสนอราคาแล้ว' || st === 'ขอปรับแก้ใบเสนอราคา' || st === 'ยืนยันซ่อม (นัดคิวช่างแล้ว)' || st === 'ยืนยันซ่อม (รอนัดคิวช่าง)' || st === 'กำลังซ่อม' || st === 'เลื่อนเวลา');
+      const isProgressStatus = (st) => (st === 'อนุมัติแล้ว' || st === 'กำลังดำเนินการ' || st === 'ส่งรีพอร์ตผลสำรวจแล้ว' || st === 'ยืนยันการซ่อม' || st === 'ยืนยันซ่อมแล้ว' || st === 'รอเข้าซ่อม' || st === 'ติดตาม' || st === 'รอเสนอราคา' || st === 'ส่งใบเสนอราคาแล้ว' || st === 'ขอปรับแก้ใบเสนอราคา' || st === 'ยืนยันซ่อม (นัดคิวช่างแล้ว)' || st === 'ยืนยันซ่อม (รอนัดคิวช่าง)' || st === 'กำลังซ่อม' || st === 'เลื่อนเวลา');
       const isClosedDoneStatus = (st) => (st === 'ตรวจรับงานแล้ว' || st === 'ปิดงานอัตโนมัติ' || st === 'ปิดงาน (ลูกค้าดำเนินการเอง)' || st === 'ไม่ต้องแก้ไข');
       const matchFilter = (c, f) => {
         if (f === 'pending') return c.status === 'รออนุมัติ';
@@ -3285,12 +3285,12 @@
           <div class="case-actions">
             ${canAdminConfirm ? `<button class="btn btn-ok btn-sm" onclick="adminConfirm('${c.caseId}')">ยืนยันนัดลงปฏิทิน</button>` : ''}
             ${isAdmin && isApproved ? `<button class="btn btn-primary btn-sm" onclick="openSurveyReportModal('${c.caseId}')">${(c.surveyItemCount > 0 || c.surveySentDate) ? 'แก้ไขรีพอร์ตผลสำรวจ' : 'ส่งรีพอร์ตผลสำรวจ'}</button>` : ''}
-            ${(c.surveyItemCount > 0 || c.surveySentDate || ['ส่งรีพอร์ตผลสำรวจแล้ว','ยืนยันซ่อมแล้ว','รอเข้าซ่อม','กำลังซ่อม'].includes(c.status)) ? `<button class="btn btn-ok btn-sm" onclick="openSurveyViewModal('${c.caseId}')">${(!isAdmin && (c.status === 'ส่งรีพอร์ตผลสำรวจแล้ว' || c.surveyPendingCount > 0) && !['แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ปิดงาน (ลูกค้าดำเนินการเอง)'].includes(c.status)) ? 'ดูรีพอร์ต & ยืนยันซ่อม' : 'ดูรีพอร์ตผลสำรวจ'}</button>` : ''}
-            ${canReqActions && !isCustSurveySent && (c.surveyItemCount > 0 || c.surveySentDate) && ['รอเข้าซ่อม'].includes(c.status) ? `<button class="btn btn-outline btn-sm" onclick="openSurveyViewModal('${c.caseId}', true)">ขอเลื่อนคิวซ่อม</button>` : ''}
+            ${(c.surveyItemCount > 0 || c.surveySentDate || ['ส่งรีพอร์ตผลสำรวจแล้ว','ยืนยันการซ่อม','ยืนยันซ่อมแล้ว','รอเข้าซ่อม','กำลังซ่อม'].includes(c.status)) ? `<button class="btn btn-ok btn-sm" onclick="openSurveyViewModal('${c.caseId}')">${(!isAdmin && (c.status === 'ส่งรีพอร์ตผลสำรวจแล้ว' || c.surveyPendingCount > 0) && !['แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ปิดงาน (ลูกค้าดำเนินการเอง)'].includes(c.status)) ? 'ดูรีพอร์ต & ยืนยันซ่อม' : 'ดูรีพอร์ตผลสำรวจ'}</button>` : ''}
+            ${canReqActions && !isCustSurveySent && (c.surveyItemCount > 0 || c.surveySentDate) && ['ยืนยันการซ่อม','รอเข้าซ่อม'].includes(c.status) ? `<button class="btn btn-outline btn-sm" onclick="openSurveyViewModal('${c.caseId}', true)">ขอเลื่อนคิวซ่อม</button>` : ''}
             ${isAdmin && isApproved && isPaidConsent ? `<button class="btn btn-primary btn-sm" onclick="openQuotationModal('${c.caseId}')">${isQuoteRevise ? 'ส่งใบเสนอราคาฉบับปรับแก้' : (isQuoteSent ? 'แก้ไขใบเสนอราคา' : 'ส่งใบเสนอราคา')}</button>` : ''}
             ${isAdmin && needsPayment ? `<button class="btn btn-ok btn-sm" onclick="openAdminPaymentModal('${c.caseId}')">ยืนยันรับชำระค่าบริการ</button>` : ''}
             ${canAdminSendClosure ? `<button class="btn btn-outline btn-sm" onclick="openClosureModal('${c.caseId}')">${c.status === 'แล้วเสร็จแล้ว' ? 'ส่งใบปิดงานใหม่' : 'ส่งใบปิดงาน'}</button>` : ''}
-            ${isAdmin && isApproved && !isQuoteSent && !isQuoteRevise && !['แล้วเสร็จแล้ว','รอเข้าซ่อม','กำลังซ่อม','ยืนยันซ่อมแล้ว'].includes(c.status) ? `<button class="btn btn-outline btn-sm" onclick="adminMarkNoRepair('${c.caseId}')">ไม่ต้องแก้ไข</button>` : ''}
+            ${isAdmin && isApproved && !isQuoteSent && !isQuoteRevise && !['แล้วเสร็จแล้ว','ยืนยันการซ่อม','รอเข้าซ่อม','กำลังซ่อม','ยืนยันซ่อมแล้ว'].includes(c.status) ? `<button class="btn btn-outline btn-sm" onclick="adminMarkNoRepair('${c.caseId}')">ไม่ต้องแก้ไข</button>` : ''}
             ${canAdminReschedOrCancel && !isQuoteSent && !isQuoteRevise ? `<button class="btn btn-outline btn-sm" onclick="adminChangeStatus('${c.caseId}', 'เลื่อนเวลา')">ขอเลื่อนเวลา</button>` : ''}
             ${canAdminReschedOrCancel ? `<button class="btn btn-danger btn-sm" onclick="adminChangeStatus('${c.caseId}', 'ยกเลิก')">ยกเลิก</button>` : ''}
             ${canReqActions && isQuoteSent ? `<button class="btn btn-primary btn-sm" onclick="openQuotationSignModal('${c.caseId}')">ตกลงแก้ไข</button>` : ''}
@@ -4137,11 +4137,11 @@ function openQuotationSignModal(caseId) {
     let _srItems = [];
     let _svCaseData = null;
 
-    const SR_STATUS_LIST = ['รอตัดสินใจ','รอเข้าซ่อม','รอของ/รออะไหล่','กำลังซ่อม','ซ่อมเสร็จแล้ว','เก็บเป็นงานประกันปี','ลูกค้าแก้ไขเอง'];
+    const SR_STATUS_LIST = ['รอตัดสินใจ','ยืนยันการซ่อม','รอของ/รออะไหล่','กำลังซ่อม','ซ่อมเสร็จแล้ว','เก็บเป็นงานประกันปี','ลูกค้าแก้ไขเอง'];
     function srStatusBadgeStyle(st) {
       if (st === 'ซ่อมเสร็จแล้ว') return 'background:#DCFCE7;color:#166534;border:1px solid #86EFAC;';
       if (st === 'กำลังซ่อม') return 'background:#EDE9FE;color:#5B21B6;border:1px solid #C4B5FD;';
-      if (st === 'รอเข้าซ่อม') return 'background:#DBEAFE;color:#1D4ED8;border:1px solid #93C5FD;';
+      if (st === 'ยืนยันการซ่อม' || st === 'รอเข้าซ่อม') return 'background:#DBEAFE;color:#1D4ED8;border:1px solid #93C5FD;';
       if (st === 'รอของ/รออะไหล่') return 'background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;';
       if (st === 'เก็บเป็นงานประกันปี') return 'background:#E0F2FE;color:#075985;border:1px solid #7DD3FC;';
       if (st === 'ลูกค้าแก้ไขเอง') return 'background:#F1F5F9;color:#475569;border:1px solid #CBD5E1;';
