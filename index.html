@@ -516,21 +516,72 @@
     .seg-btn { border: none; background: transparent; padding: 9px 10px; border-radius: 9px; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
     .seg-btn.active { background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(122,28,36,0.10); }
 
-    /* Loading Overlay */
+    /* Loading Overlay (New Year 2027 Navy & Gold Theme) */
     .loading-overlay {
-      position: fixed; inset: 0; background: rgba(250, 247, 246, 0.72);
-      backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+      position: fixed; inset: 0; background: rgba(10, 29, 61, 0.56);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
       display: flex; align-items: center; justify-content: center; z-index: 250;
     }
     .loading-box {
-      background: rgba(255,255,255,0.98); padding: 20px 28px; border-radius: 18px;
-      border: 1px solid var(--border); min-width: 152px;
-      display: flex; flex-direction: column; align-items: center; gap: 10px;
-      box-shadow: 0 12px 34px rgba(122, 28, 36, 0.14);
+      background: linear-gradient(155deg, #163360 0%, #0A1D3D 100%);
+      padding: 22px 30px; border-radius: 20px;
+      border: 1px solid rgba(243, 211, 122, 0.45); min-width: 168px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      box-shadow: 0 16px 40px rgba(7, 19, 41, 0.45), 0 0 22px rgba(212, 175, 55, 0.16);
     }
-    .mini-spinner { width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid #EFE3E4; border-top-color: var(--primary); animation: spin 0.72s linear infinite; }
-    .loading-lbl { font-size: 12.5px; font-weight: 600; color: var(--text-sub); }
+    .ny-loader-wrap {
+      position: relative; width: 46px; height: 46px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ny-loader-ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 3px solid rgba(243, 211, 122, 0.18);
+      border-top-color: #F3D37A; border-right-color: #D4AF37;
+      animation: spin 0.85s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+    }
+    .ny-loader-ring-inner {
+      position: absolute; inset: 7px; border-radius: 50%;
+      border: 2px solid transparent;
+      border-bottom-color: rgba(243, 211, 122, 0.65);
+      animation: spinRev 1.2s linear infinite;
+    }
+    .ny-loader-star {
+      width: 16px; height: 16px; color: #F3D37A;
+      animation: nyPulse 1.2s ease-in-out infinite;
+      filter: drop-shadow(0 0 6px rgba(243, 211, 122, 0.7));
+    }
+    .loading-lbl { font-size: 13px; font-weight: 600; color: #F9F3E1; letter-spacing: 0.2px; text-align: center; }
     @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spinRev { to { transform: rotate(-360deg); } }
+    @keyframes nyPulse { 0%, 100% { transform: scale(0.88); opacity: 0.78; } 50% { transform: scale(1.14); opacity: 1; } }
+
+    /* Step-by-Step Booking Wizard */
+    .book-progress {
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(212, 175, 55, 0.38);
+      border-radius: 14px; padding: 10px 12px; margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(10, 29, 61, 0.10);
+    }
+    .bp-step { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #7C8798; white-space: nowrap; cursor: pointer; }
+    .bp-step.active { color: #13294E; font-weight: 700; }
+    .bp-step.done { color: #15803D; }
+    .bp-dot {
+      width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; background: #E9EEF5; color: #6B7688; transition: all 0.2s;
+    }
+    .bp-step.active .bp-dot { background: #13294E; color: #F3D37A; box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.25); }
+    .bp-step.done .bp-dot { background: #15803D; color: #fff; }
+    .bp-line { flex: 1; height: 2px; background: #E2E8F0; margin: 0 6px; border-radius: 2px; }
+    .bp-line.done { background: linear-gradient(90deg, #15803D, #D4AF37); }
+    .step-done-summary {
+      background: #F8FAFD; border: 1px solid rgba(212, 175, 55, 0.45); border-radius: 14px;
+      padding: 11px 14px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 2px 10px rgba(10, 29, 61, 0.05);
+    }
+    .step-done-info { min-width: 0; font-size: 12.5px; color: #1E2A40; }
+    .step-done-info strong { display: block; color: #13294E; font-size: 13px; margin-bottom: 2px; }
+    .step-done-info span { display: block; color: #5C677A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .step-nav-row { display: flex; gap: 8px; margin-top: 14px; }
 
     /* Modals & Lightbox & Toast */
     .modal-backdrop {
@@ -817,7 +868,18 @@
     <div class="ny-banner">✦ Happy New Year 2027 · สวัสดีปีใหม่ 2570 ✦</div>
 
     <div id="toast" class="toast hidden"></div>
-    <div id="loadingOverlay" class="loading-overlay hidden"><div class="loading-box"><div class="mini-spinner"></div><div class="loading-lbl" id="loadingText">กำลังโหลด...</div></div></div>
+    <div id="loadingOverlay" class="loading-overlay hidden">
+      <div class="loading-box">
+        <div class="ny-loader-wrap">
+          <div class="ny-loader-ring"></div>
+          <div class="ny-loader-ring-inner"></div>
+          <svg class="ny-loader-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 1.5l2.6 7.9L22.5 12l-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6L12 1.5z"/>
+          </svg>
+        </div>
+        <div class="loading-lbl" id="loadingText">กำลังโหลด...</div>
+      </div>
+    </div>
     <div id="lightbox" class="lightbox hidden" onclick="this.classList.add('hidden')"><img id="lightboxImg" src="" alt="zoom" /></div>
 
     <!-- Modal: Admin Survey Report Builder (Unlimited items, 2 categories: ในประกัน / หมดประกัน, ≤5 photos/item) -->
@@ -1311,17 +1373,26 @@
 
       <!-- 2. BOOKING -->
       <section id="tab-book">
-        <div class="card">
-          <div class="section-title"><span class="step-num">1</span><span id="bookTitle">นัดเข้าสำรวจหน้างาน</span></div>
-          <p class="desc">แจ้งปัญหาหลายรายการรวมกันมาในครั้งเดียวได้เลย · รอบแรกเป็นการนัดเข้าสำรวจเท่านั้น (ยังไม่เข้าดำเนินการแก้ไข) ทีมงานจะส่งรีพอร์ตสรุปผลสำรวจแยกเป็นข้อ ๆ พร้อมระบุอยู่ในประกัน/หมดประกันให้ภายหลัง</p>
+        <div class="book-progress" id="bookProgressBar">
+          <div class="bp-step active" id="bpStep1" onclick="goBookStep(1)"><span class="bp-dot" id="bpDot1">1</span><span>รายการ</span></div>
+          <div class="bp-line" id="bpLine1"></div>
+          <div class="bp-step" id="bpStep2" onclick="goBookStep(2)"><span class="bp-dot" id="bpDot2">2</span><span>รูปภาพ</span></div>
+          <div class="bp-line" id="bpLine2"></div>
+          <div class="bp-step" id="bpStep3" onclick="goBookStep(3)"><span class="bp-dot" id="bpDot3">3</span><span>วันและเวลา</span></div>
+        </div>
+
+        <div id="bookStep1Summary" class="step-done-summary hidden">
+          <div class="step-done-info"><strong>✓ 1. นัดสำรวจบริการหลังการขาย</strong><span id="bookStep1SummaryTxt"></span></div>
+          <button type="button" class="btn btn-outline btn-sm" style="width:auto;flex-shrink:0;" onclick="goBookStep(1)">แก้ไข</button>
+        </div>
+
+        <div class="card" id="bookStep1Card">
+          <div class="section-title"><span class="step-num">1</span><span id="bookTitle">นัดสำรวจบริการหลังการขาย</span></div>
           <div id="staffHouseWrap" class="hidden" style="margin-bottom:12px;">
             <label id="staffHouseLabel">บ้านเลขที่ (จองแทนลูกค้า)</label>
             <input type="text" id="bookHouseNo" placeholder="เช่น 298/1 หรือ 298/2" />
             <select id="salesHouseSelect" class="hidden" onchange="onSalesHouseChange()"></select>
             <div id="salesAcceptInfo" class="hidden" style="margin-top:6px;font-size:12px;color:#13294E;background:#F4F7FC;border:1px solid rgba(212,175,55,0.45);border-radius:10px;padding:7px 10px;"></div>
-          </div>
-          <div style="margin:6px 0 10px;padding:9px 11px;background:#EEF3FB;border:1px solid #CBD8EE;border-radius:10px;font-size:12.5px;color:#13294E;">
-            <b>ประเภทการนัด:</b> นัดเข้าสำรวจหน้างาน (ไม่บังคับแยกประเภทงาน)
           </div>
           <input type="hidden" id="jobTypeSelect" value="นัดสำรวจ" />
           <div class="jobtype-grid hidden" id="jobTypeBtnGrid">
@@ -1403,14 +1474,21 @@
           <input type="hidden" id="bookJobOther" value="" />
           <label>ตำแหน่งในบ้านที่พบปัญหา *</label>
           <input type="text" id="bookLocation" placeholder="เช่น ห้องนอนชั้น 2, ฝ้าโถงชั้น 1, ห้องน้ำ (ระบุได้หลายจุด)" />
-          <label>รายการปัญหาที่ต้องการให้เข้าสำรวจ *</label>
-          <textarea id="bookDesc" placeholder="พิมพ์รวมหลายรายการได้ในช่องเดียว เช่น
+          <label>รายการ *</label>
+          <textarea id="bookDesc" placeholder="เช่น
 1. ผนังห้องนอนมีรอยร้าว
-2. ฝ้าโถงมีคราบน้ำ
-ทีมงานจะเข้าสำรวจและแยกรีพอร์ตเป็นข้อ ๆ ส่งกลับให้ครับ"></textarea>
+2. ฝ้าโถงมีคราบน้ำ"></textarea>
+          <div class="step-nav-row">
+            <button type="button" class="btn btn-primary" onclick="nextFromStep1()">ถัดไป: แนบรูปภาพ →</button>
+          </div>
         </div>
 
-        <div class="card">
+        <div id="bookStep2Summary" class="step-done-summary hidden">
+          <div class="step-done-info"><strong>✓ 2. แนบรูปภาพประกอบ</strong><span id="bookStep2SummaryTxt"></span></div>
+          <button type="button" class="btn btn-outline btn-sm" style="width:auto;flex-shrink:0;" onclick="goBookStep(2)">แก้ไข</button>
+        </div>
+
+        <div class="card hidden" id="bookStep2Card">
           <div class="section-title"><span class="step-num">2</span><span>แนบรูปภาพประกอบ *</span><span id="photoCount" style="margin-left:auto;font-size:12px;color:var(--muted);">(0/10)</span></div>
           <p class="desc">แนบรูปก่อนซ่อมอย่างน้อย 1 รูป (สูงสุด 10 รูป) ระบบบีบอัดอัตโนมัติ</p>
           <div class="upload-row">
@@ -1421,10 +1499,17 @@
           <input type="file" id="photoCamInput" accept="image/jpeg,image/png" capture="environment" class="hidden" onchange="handlePhotoFiles(event)" />
           <input type="file" id="photoInput" accept="image/*" multiple class="hidden" onchange="handlePhotoFiles(event)" />
           <div id="photoPreview" class="photo-grid"></div>
+          <div class="step-nav-row">
+            <button type="button" class="btn btn-outline" style="width:auto;padding:12px 16px;" onclick="goBookStep(1)">← ย้อนกลับ</button>
+            <button type="button" class="btn btn-primary" style="flex:1;" onclick="nextFromStep2()">ถัดไป: เลือกวันและเวลา →</button>
+          </div>
         </div>
 
-        <div class="card">
-          <div class="section-title"><span class="step-num">3</span><span>เลือกวันและเวลา</span></div>
+        <div class="card hidden" id="bookStep3Card">
+          <div class="section-title" style="justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:9px;"><span class="step-num">3</span><span>เลือกวันและเวลา</span></div>
+            <button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="goBookStep(2)">← ย้อนกลับ</button>
+          </div>
           <p class="desc" style="margin-bottom:8px;" id="bookingRuleHint">แตะเลือกวันที่ว่างจากปฏิทินด้านล่าง · จองล่วงหน้าอย่างน้อย 1 วัน (วันอาทิตย์ปิดรับงาน)</p>
           <div class="book-cal" id="dateStrip"></div>
           <input type="hidden" id="bookDate" />
@@ -1626,7 +1711,9 @@
       lineUserId: '', displayName: '', registered: false, role: 'ลูกค้า', houseNo: '',
       customer: null,
       staffProfile: { displayName: '', phone: '', position: '' },
-      caseFilter: 'all', jobType: '', surveySub: '', repairMode: '', repairTrade: '', selectedDate: '', selectedSlot: '', reschedDate: '', reschedSlot: '',
+      caseFilter: 'all', jobType: '', surveySub: '', repairMode: '', repairTrade: '', selectedDate: '', selectedSlot: '',
+      bookStep: 1,
+      maxBookStep: 1, reschedDate: '', reschedSlot: '',
       photos: [], adminAfterPhotos: [], closureTargetCaseId: '',
       activeClosureCaseId: '', cases: [], blocks: [], slotCache: {}, fullDates: new Set(),
     };
@@ -1756,7 +1843,7 @@
       if (navBarEl) navBarEl.classList.toggle('has-6', isAdm);
       const showStaffHouse = (state.role === 'นิติ' || state.role === 'ผู้ดูแล' || isSalesRole);
       document.getElementById('staffHouseWrap').classList.toggle('hidden', !showStaffHouse);
-      document.getElementById('bookTitle').textContent = showStaffHouse ? (isSalesRole ? 'เลือกประเภทงาน (ฝ่ายขาย)' : 'เลือกประเภทงาน (จองแทน)') : 'เลือกประเภทงาน';
+      document.getElementById('bookTitle').textContent = showStaffHouse ? (isSalesRole ? 'นัดสำรวจบริการหลังการขาย (ฝ่ายขาย)' : 'นัดสำรวจบริการหลังการขาย (จองแทน)') : 'นัดสำรวจบริการหลังการขาย';
       const bookHouseInp = document.getElementById('bookHouseNo');
       const salesSel = document.getElementById('salesHouseSelect');
       const salesInfo = document.getElementById('salesAcceptInfo');
@@ -2634,6 +2721,96 @@
         <div class="photo-thumb"><img src="${p.dataUrl}" onclick="zoomImg('${p.dataUrl}')" /><button type="button" onclick="state.photos.splice(${i},1);renderPhotoPreview();updateStickyBar();">×</button></div>`).join('');
     }
 
+    function updateBookStepUI() {
+      const step = state.bookStep || 1;
+      const s1Card = document.getElementById('bookStep1Card');
+      const s2Card = document.getElementById('bookStep2Card');
+      const s3Card = document.getElementById('bookStep3Card');
+      const s1Sum = document.getElementById('bookStep1Summary');
+      const s2Sum = document.getElementById('bookStep2Summary');
+      if (!s1Card || !s2Card || !s3Card) return;
+
+      s1Card.classList.toggle('hidden', step !== 1);
+      s2Card.classList.toggle('hidden', step !== 2);
+      s3Card.classList.toggle('hidden', step !== 3);
+
+      s1Sum.classList.toggle('hidden', step <= 1);
+      if (step > 1) {
+        const loc = (document.getElementById('bookLocation')?.value || '').trim();
+        const desc = (document.getElementById('bookDesc')?.value || '').trim().replace(/\n+/g, ' · ');
+        document.getElementById('bookStep1SummaryTxt').textContent = `${loc}${desc ? ' — ' + desc : ''}`;
+      }
+      s2Sum.classList.toggle('hidden', step <= 2);
+      if (step > 2) {
+        document.getElementById('bookStep2SummaryTxt').textContent = `แนบแล้ว ${state.photos.length} รูป`;
+      }
+
+      [1, 2, 3].forEach(n => {
+        const el = document.getElementById('bpStep' + n);
+        const dot = document.getElementById('bpDot' + n);
+        if (!el || !dot) return;
+        el.classList.toggle('active', n === step);
+        el.classList.toggle('done', n < step);
+        dot.textContent = (n < step) ? '✓' : String(n);
+      });
+      const l1 = document.getElementById('bpLine1');
+      const l2 = document.getElementById('bpLine2');
+      if (l1) l1.classList.toggle('done', step > 1);
+      if (l2) l2.classList.toggle('done', step > 2);
+
+      const showSticky = (step === 3) && !document.getElementById('tab-book').classList.contains('hidden');
+      document.getElementById('stickyCta').classList.toggle('hidden', !showSticky);
+      document.getElementById('appShell').classList.toggle('with-sticky-cta', showSticky);
+    }
+
+    function nextFromStep1() {
+      const isSales = (state.role === 'ฝ่ายขาย' || String(state.role).toLowerCase() === 'sales');
+      const isAdm = (state.role === 'ผู้ดูแล');
+      const houseNo = isSales
+        ? (document.getElementById('salesHouseSelect')?.value || '').trim()
+        : ((state.role === 'นิติ' || isAdm) ? document.getElementById('bookHouseNo').value.trim() : state.houseNo);
+      if ((isSales || state.role === 'นิติ' || isAdm) && !houseNo) { toast('กรุณาระบุ/เลือกบ้านเลขที่'); return; }
+      const location = document.getElementById('bookLocation').value.trim();
+      const description = document.getElementById('bookDesc').value.trim();
+      if (!location) { toast('กรุณาระบุตำแหน่งในบ้านที่พบปัญหา'); document.getElementById('bookLocation').focus(); return; }
+      if (!description) { toast('กรุณาระบุรายการ'); document.getElementById('bookDesc').focus(); return; }
+      state.bookStep = 2;
+      state.maxBookStep = Math.max(state.maxBookStep || 1, 2);
+      updateBookStepUI();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function nextFromStep2() {
+      if (state.photos.length < 1) { toast('กรุณาแนบรูปภาพประกอบอย่างน้อย 1 รูป'); return; }
+      state.bookStep = 3;
+      state.maxBookStep = 3;
+      updateBookStepUI();
+      renderDateStrip();
+      if (state.selectedDate && !state.slotCache[state.selectedDate]) selectDate(state.selectedDate, false);
+      else { renderSlots(); updateStickyBar(); }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goBookStep(target) {
+      const maxS = state.maxBookStep || 1;
+      if (target > maxS) {
+        if (target === 2) nextFromStep1();
+        else if (target === 3) {
+          if (state.bookStep === 1) { nextFromStep1(); return; }
+          nextFromStep2();
+        }
+        return;
+      }
+      state.bookStep = target;
+      updateBookStepUI();
+      if (target === 3) {
+        renderDateStrip();
+        if (state.selectedDate && !state.slotCache[state.selectedDate]) selectDate(state.selectedDate, false);
+        else { renderSlots(); updateStickyBar(); }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function showTab(tab) {
       if (!state.registered && tab !== 'profile') {
         tab = 'profile';
@@ -2644,12 +2821,16 @@
         document.getElementById('nav-' + t).classList.toggle('active', t === tab);
       });
       const onBook = (tab === 'book');
-      document.getElementById('stickyCta').classList.toggle('hidden', !onBook);
-      document.getElementById('appShell').classList.toggle('with-sticky-cta', onBook);
-      if (tab === 'book') {
-        renderDateStrip();
-        if (state.selectedDate && !state.slotCache[state.selectedDate]) selectDate(state.selectedDate, false);
-        else { renderSlots(); updateStickyBar(); }
+      if (onBook) {
+        updateBookStepUI();
+        if (state.bookStep === 3) {
+          renderDateStrip();
+          if (state.selectedDate && !state.slotCache[state.selectedDate]) selectDate(state.selectedDate, false);
+          else { renderSlots(); updateStickyBar(); }
+        }
+      } else {
+        document.getElementById('stickyCta').classList.add('hidden');
+        document.getElementById('appShell').classList.remove('with-sticky-cta');
       }
       if (tab === 'cases') fetchCases().then(() => { renderCases(); markCasesSeen(); });
       if (tab === 'closure') {
@@ -2776,9 +2957,10 @@
         if (state.photos.length > 0) {
           await uploadPhotosInBatches(res.caseId, 'ก่อนซ่อม', state.photos, 'before');
         }
-        state.photos = []; state.selectedSlot = ''; state.slotCache = {};
+        state.photos = []; state.selectedSlot = ''; state.slotCache = {}; state.bookStep = 1; state.maxBookStep = 1;
         renderPhotoPreview();
         document.getElementById('bookLocation').value = ''; document.getElementById('bookDesc').value = '';
+        updateBookStepUI();
         toast('ส่งคำขอสำเร็จ ' + res.caseId);
         showTab('cases');
       } catch (e) { toast(e.message); }
