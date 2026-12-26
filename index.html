@@ -582,6 +582,7 @@
     .step-done-info strong { display: block; color: #13294E; font-size: 13px; margin-bottom: 2px; }
     .step-done-info span { display: block; color: #5C677A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .step-nav-row { display: flex; gap: 8px; margin-top: 14px; }
+    #bookDesc { resize: none; overflow: hidden; min-height: 54px; line-height: 1.5; transition: height 0.15s ease; }
 
     /* Modals & Lightbox & Toast */
     .modal-backdrop {
@@ -1381,11 +1382,6 @@
           <div class="bp-step" id="bpStep3" onclick="goBookStep(3)"><span class="bp-dot" id="bpDot3">3</span><span>วันและเวลา</span></div>
         </div>
 
-        <div id="bookStep1Summary" class="step-done-summary hidden">
-          <div class="step-done-info"><strong>✓ 1. นัดสำรวจบริการหลังการขาย</strong><span id="bookStep1SummaryTxt"></span></div>
-          <button type="button" class="btn btn-outline btn-sm" style="width:auto;flex-shrink:0;" onclick="goBookStep(1)">แก้ไข</button>
-        </div>
-
         <div class="card" id="bookStep1Card">
           <div class="section-title"><span class="step-num">1</span><span id="bookTitle">นัดสำรวจบริการหลังการขาย</span></div>
           <div id="staffHouseWrap" class="hidden" style="margin-bottom:12px;">
@@ -1475,17 +1471,10 @@
           <label>ตำแหน่งในบ้านที่พบปัญหา *</label>
           <input type="text" id="bookLocation" placeholder="เช่น ห้องนอนชั้น 2, ฝ้าโถงชั้น 1, ห้องน้ำ (ระบุได้หลายจุด)" />
           <label>รายการ *</label>
-          <textarea id="bookDesc" placeholder="เช่น
-1. ผนังห้องนอนมีรอยร้าว
-2. ฝ้าโถงมีคราบน้ำ"></textarea>
-          <div class="step-nav-row">
-            <button type="button" class="btn btn-primary" onclick="nextFromStep1()">ถัดไป: แนบรูปภาพ →</button>
+          <textarea id="bookDesc" rows="2" placeholder="ระบุรายละเอียด" oninput="autoGrowTextarea(this)"></textarea>
+          <div class="step-nav-row" id="step1NextRow">
+            <button type="button" class="btn btn-primary" onclick="nextFromStep1()">แนบรูปภาพ →</button>
           </div>
-        </div>
-
-        <div id="bookStep2Summary" class="step-done-summary hidden">
-          <div class="step-done-info"><strong>✓ 2. แนบรูปภาพประกอบ</strong><span id="bookStep2SummaryTxt"></span></div>
-          <button type="button" class="btn btn-outline btn-sm" style="width:auto;flex-shrink:0;" onclick="goBookStep(2)">แก้ไข</button>
         </div>
 
         <div class="card hidden" id="bookStep2Card">
@@ -1499,17 +1488,13 @@
           <input type="file" id="photoCamInput" accept="image/jpeg,image/png" capture="environment" class="hidden" onchange="handlePhotoFiles(event)" />
           <input type="file" id="photoInput" accept="image/*" multiple class="hidden" onchange="handlePhotoFiles(event)" />
           <div id="photoPreview" class="photo-grid"></div>
-          <div class="step-nav-row">
-            <button type="button" class="btn btn-outline" style="width:auto;padding:12px 16px;" onclick="goBookStep(1)">← ย้อนกลับ</button>
-            <button type="button" class="btn btn-primary" style="flex:1;" onclick="nextFromStep2()">ถัดไป: เลือกวันและเวลา →</button>
+          <div class="step-nav-row" id="step2NextRow">
+            <button type="button" class="btn btn-primary" style="flex:1;" onclick="nextFromStep2()">เลือกวันและเวลา →</button>
           </div>
         </div>
 
         <div class="card hidden" id="bookStep3Card">
-          <div class="section-title" style="justify-content:space-between;">
-            <div style="display:flex;align-items:center;gap:9px;"><span class="step-num">3</span><span>เลือกวันและเวลา</span></div>
-            <button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="goBookStep(2)">← ย้อนกลับ</button>
-          </div>
+          <div class="section-title"><span class="step-num">3</span><span>เลือกวันและเวลา</span></div>
           <p class="desc" style="margin-bottom:8px;" id="bookingRuleHint">แตะเลือกวันที่ว่างจากปฏิทินด้านล่าง · จองล่วงหน้าอย่างน้อย 1 วัน (วันอาทิตย์ปิดรับงาน)</p>
           <div class="book-cal" id="dateStrip"></div>
           <input type="hidden" id="bookDate" />
@@ -1632,7 +1617,7 @@
       </section>
     </main>
 
-    <div class="sticky-cta" id="stickyCta">
+    <div class="sticky-cta hidden" id="stickyCta">
       <div class="sticky-summary">
         <strong id="stickyDateTxt">ยังไม่ได้เลือกเวลา</strong>
         <span id="stickySubTxt">แตะเลือกวันและเวลาด้านบน</span>
@@ -1689,9 +1674,9 @@
       LIFF_ID: '2013103431-wgficXXd',
     };
 
-    const STATUS_LIST = ['รออนุมัติ','อนุมัติแล้ว','กำลังดำเนินการ','ส่งรีพอร์ตผลสำรวจแล้ว','ยืนยันซ่อมแล้ว','ไม่ต้องแก้ไข','ส่งใบเสนอราคาแล้ว','ขอปรับแก้ใบเสนอราคา','ยืนยันซ่อม (นัดคิวช่างแล้ว)','ยืนยันซ่อม (รอนัดคิวช่าง)','กำลังซ่อม','แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ปิดงาน (ลูกค้าดำเนินการเอง)','ยกเลิก','เลื่อนเวลา'];
+    const STATUS_LIST = ['รออนุมัติ','อนุมัติแล้ว','กำลังดำเนินการ','ส่งรีพอร์ตผลสำรวจแล้ว','ยืนยันซ่อมแล้ว','รอเข้าซ่อม','ไม่ต้องแก้ไข','ส่งใบเสนอราคาแล้ว','ขอปรับแก้ใบเสนอราคา','ยืนยันซ่อม (นัดคิวช่างแล้ว)','ยืนยันซ่อม (รอนัดคิวช่าง)','กำลังซ่อม','แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ปิดงาน (ลูกค้าดำเนินการเอง)','ยกเลิก','เลื่อนเวลา'];
     const STATUS_BADGE = {
-      'รออนุมัติ': 'b-wait', 'อนุมัติแล้ว': 'b-approved', 'กำลังดำเนินการ': 'b-progress', 'ส่งรีพอร์ตผลสำรวจแล้ว': 'b-follow', 'ยืนยันซ่อมแล้ว': 'b-approved', 'ไม่ต้องแก้ไข': 'b-accepted',
+      'รออนุมัติ': 'b-wait', 'อนุมัติแล้ว': 'b-approved', 'กำลังดำเนินการ': 'b-progress', 'ส่งรีพอร์ตผลสำรวจแล้ว': 'b-follow', 'ยืนยันซ่อมแล้ว': 'b-approved', 'รอเข้าซ่อม': 'b-approved', 'ไม่ต้องแก้ไข': 'b-accepted',
       'ติดตาม': 'b-follow', 'รอเสนอราคา': 'b-follow', 'ส่งใบเสนอราคาแล้ว': 'b-follow',
       'ขอปรับแก้ใบเสนอราคา': 'b-wait', 'ยืนยันซ่อม (นัดคิวช่างแล้ว)': 'b-approved', 'ยืนยันซ่อม (รอนัดคิวช่าง)': 'b-approved',
       'กำลังซ่อม': 'b-repair', 'แล้วเสร็จแล้ว': 'b-done',
@@ -2497,6 +2482,7 @@
         t.textContent = `${formatThaiShort(state.selectedDate)} · ${state.selectedSlot}–${endH} น.`;
         s.textContent = `${state.jobType} · รูป ${state.photos.length}/10`;
       }
+      updateStickyBarVisibility();
     }
     function getActiveBookingHouseNo() {
       const isSales = (state.role === 'ฝ่ายขาย' || String(state.role).toLowerCase() === 'sales');
@@ -2721,46 +2707,58 @@
         <div class="photo-thumb"><img src="${p.dataUrl}" onclick="zoomImg('${p.dataUrl}')" /><button type="button" onclick="state.photos.splice(${i},1);renderPhotoPreview();updateStickyBar();">×</button></div>`).join('');
     }
 
+    function autoGrowTextarea(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.max(54, el.scrollHeight) + 'px';
+    }
+
+    function updateStickyBarVisibility() {
+      const tabBook = document.getElementById('tab-book');
+      const sticky = document.getElementById('stickyCta');
+      const shell = document.getElementById('appShell');
+      if (!tabBook || !sticky || !shell) return;
+      const onBook = !tabBook.classList.contains('hidden');
+      const maxS = state.maxBookStep || 1;
+      const ready = onBook && maxS >= 3 && Boolean(state.selectedDate) && Boolean(state.selectedSlot);
+      sticky.classList.toggle('hidden', !ready);
+      shell.classList.toggle('with-sticky-cta', ready);
+    }
+
     function updateBookStepUI() {
-      const step = state.bookStep || 1;
+      const maxS = state.maxBookStep || 1;
       const s1Card = document.getElementById('bookStep1Card');
       const s2Card = document.getElementById('bookStep2Card');
       const s3Card = document.getElementById('bookStep3Card');
-      const s1Sum = document.getElementById('bookStep1Summary');
-      const s2Sum = document.getElementById('bookStep2Summary');
+      const s1Next = document.getElementById('step1NextRow');
+      const s2Next = document.getElementById('step2NextRow');
       if (!s1Card || !s2Card || !s3Card) return;
 
-      s1Card.classList.toggle('hidden', step !== 1);
-      s2Card.classList.toggle('hidden', step !== 2);
-      s3Card.classList.toggle('hidden', step !== 3);
+      // Progressive reveal WITHOUT collapsing previous steps
+      s1Card.classList.remove('hidden');
+      s2Card.classList.toggle('hidden', maxS < 2);
+      s3Card.classList.toggle('hidden', maxS < 3);
 
-      s1Sum.classList.toggle('hidden', step <= 1);
-      if (step > 1) {
-        const loc = (document.getElementById('bookLocation')?.value || '').trim();
-        const desc = (document.getElementById('bookDesc')?.value || '').trim().replace(/\n+/g, ' · ');
-        document.getElementById('bookStep1SummaryTxt').textContent = `${loc}${desc ? ' — ' + desc : ''}`;
-      }
-      s2Sum.classList.toggle('hidden', step <= 2);
-      if (step > 2) {
-        document.getElementById('bookStep2SummaryTxt').textContent = `แนบแล้ว ${state.photos.length} รูป`;
-      }
+      // Hide Next button on a card once the next section below is already revealed
+      if (s1Next) s1Next.classList.toggle('hidden', maxS >= 2);
+      if (s2Next) s2Next.classList.toggle('hidden', maxS >= 3);
 
       [1, 2, 3].forEach(n => {
         const el = document.getElementById('bpStep' + n);
         const dot = document.getElementById('bpDot' + n);
         if (!el || !dot) return;
-        el.classList.toggle('active', n === step);
-        el.classList.toggle('done', n < step);
-        dot.textContent = (n < step) ? '✓' : String(n);
+        const isDone = (n < maxS) || (n === 3 && maxS === 3 && Boolean(state.selectedDate) && Boolean(state.selectedSlot));
+        const isActive = (n === maxS) && !isDone;
+        el.classList.toggle('active', isActive);
+        el.classList.toggle('done', isDone);
+        dot.textContent = isDone ? '✓' : String(n);
       });
       const l1 = document.getElementById('bpLine1');
       const l2 = document.getElementById('bpLine2');
-      if (l1) l1.classList.toggle('done', step > 1);
-      if (l2) l2.classList.toggle('done', step > 2);
+      if (l1) l1.classList.toggle('done', maxS >= 2);
+      if (l2) l2.classList.toggle('done', maxS >= 3);
 
-      const showSticky = (step === 3) && !document.getElementById('tab-book').classList.contains('hidden');
-      document.getElementById('stickyCta').classList.toggle('hidden', !showSticky);
-      document.getElementById('appShell').classList.toggle('with-sticky-cta', showSticky);
+      updateStickyBarVisibility();
     }
 
     function nextFromStep1() {
@@ -2773,11 +2771,14 @@
       const location = document.getElementById('bookLocation').value.trim();
       const description = document.getElementById('bookDesc').value.trim();
       if (!location) { toast('กรุณาระบุตำแหน่งในบ้านที่พบปัญหา'); document.getElementById('bookLocation').focus(); return; }
-      if (!description) { toast('กรุณาระบุรายการ'); document.getElementById('bookDesc').focus(); return; }
+      if (!description) { toast('กรุณาระบุรายละเอียด'); document.getElementById('bookDesc').focus(); return; }
       state.bookStep = 2;
       state.maxBookStep = Math.max(state.maxBookStep || 1, 2);
       updateBookStepUI();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => {
+        const el = document.getElementById('bookStep2Card');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
     }
 
     function nextFromStep2() {
@@ -2788,7 +2789,10 @@
       renderDateStrip();
       if (state.selectedDate && !state.slotCache[state.selectedDate]) selectDate(state.selectedDate, false);
       else { renderSlots(); updateStickyBar(); }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => {
+        const el = document.getElementById('bookStep3Card');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
     }
 
     function goBookStep(target) {
@@ -2796,19 +2800,13 @@
       if (target > maxS) {
         if (target === 2) nextFromStep1();
         else if (target === 3) {
-          if (state.bookStep === 1) { nextFromStep1(); return; }
+          if (maxS < 2) { nextFromStep1(); return; }
           nextFromStep2();
         }
         return;
       }
-      state.bookStep = target;
-      updateBookStepUI();
-      if (target === 3) {
-        renderDateStrip();
-        if (state.selectedDate && !state.slotCache[state.selectedDate]) selectDate(state.selectedDate, false);
-        else { renderSlots(); updateStickyBar(); }
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const el = document.getElementById('bookStep' + target + 'Card');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function showTab(tab) {
@@ -2959,7 +2957,7 @@
         }
         state.photos = []; state.selectedSlot = ''; state.slotCache = {}; state.bookStep = 1; state.maxBookStep = 1;
         renderPhotoPreview();
-        document.getElementById('bookLocation').value = ''; document.getElementById('bookDesc').value = '';
+        document.getElementById('bookLocation').value = ''; document.getElementById('bookDesc').value = ''; autoGrowTextarea(document.getElementById('bookDesc'));
         updateBookStepUI();
         toast('ส่งคำขอสำเร็จ ' + res.caseId);
         showTab('cases');
@@ -3140,7 +3138,7 @@
       const canSeePhone = (role === 'นิติ' || role === 'ผู้ดูแล');
       const isAdmin = (role === 'ผู้ดูแล');
       const roleLabel = isAdmin ? 'Admin' : (isSales ? 'ฝ่ายขาย' : role);
-      const isProgressStatus = (st) => (st === 'อนุมัติแล้ว' || st === 'กำลังดำเนินการ' || st === 'ส่งรีพอร์ตผลสำรวจแล้ว' || st === 'ยืนยันซ่อมแล้ว' || st === 'ติดตาม' || st === 'รอเสนอราคา' || st === 'ส่งใบเสนอราคาแล้ว' || st === 'ขอปรับแก้ใบเสนอราคา' || st === 'ยืนยันซ่อม (นัดคิวช่างแล้ว)' || st === 'ยืนยันซ่อม (รอนัดคิวช่าง)' || st === 'กำลังซ่อม' || st === 'เลื่อนเวลา');
+      const isProgressStatus = (st) => (st === 'อนุมัติแล้ว' || st === 'กำลังดำเนินการ' || st === 'ส่งรีพอร์ตผลสำรวจแล้ว' || st === 'ยืนยันซ่อมแล้ว' || st === 'รอเข้าซ่อม' || st === 'ติดตาม' || st === 'รอเสนอราคา' || st === 'ส่งใบเสนอราคาแล้ว' || st === 'ขอปรับแก้ใบเสนอราคา' || st === 'ยืนยันซ่อม (นัดคิวช่างแล้ว)' || st === 'ยืนยันซ่อม (รอนัดคิวช่าง)' || st === 'กำลังซ่อม' || st === 'เลื่อนเวลา');
       const isClosedDoneStatus = (st) => (st === 'ตรวจรับงานแล้ว' || st === 'ปิดงานอัตโนมัติ' || st === 'ปิดงาน (ลูกค้าดำเนินการเอง)' || st === 'ไม่ต้องแก้ไข');
       const matchFilter = (c, f) => {
         if (f === 'pending') return c.status === 'รออนุมัติ';
@@ -3237,12 +3235,13 @@
           <div class="case-actions">
             ${canAdminConfirm ? `<button class="btn btn-ok btn-sm" onclick="adminConfirm('${c.caseId}')">ยืนยันนัดลงปฏิทิน</button>` : ''}
             ${isAdmin && isApproved ? `<button class="btn btn-primary btn-sm" onclick="openSurveyReportModal('${c.caseId}')">${(c.surveyItemCount > 0 || c.surveySentDate) ? 'แก้ไขรีพอร์ตผลสำรวจ' : 'ส่งรีพอร์ตผลสำรวจ'}</button>` : ''}
-            ${(c.surveyItemCount > 0 || c.surveySentDate || c.status === 'ส่งรีพอร์ตผลสำรวจแล้ว' || c.status === 'ยืนยันซ่อมแล้ว') ? `<button class="btn btn-ok btn-sm" onclick="openSurveyViewModal('${c.caseId}')">${isAdmin ? 'ดูรีพอร์ตผลสำรวจ' : 'ดูรีพอร์ต & ยืนยันซ่อม'}</button>` : ''}
+            ${(c.surveyItemCount > 0 || c.surveySentDate || ['ส่งรีพอร์ตผลสำรวจแล้ว','ยืนยันซ่อมแล้ว','รอเข้าซ่อม','กำลังซ่อม'].includes(c.status)) ? `<button class="btn btn-ok btn-sm" onclick="openSurveyViewModal('${c.caseId}')">${(!isAdmin && (c.status === 'ส่งรีพอร์ตผลสำรวจแล้ว' || c.surveyPendingCount > 0) && !['แล้วเสร็จแล้ว','ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ปิดงาน (ลูกค้าดำเนินการเอง)'].includes(c.status)) ? 'ดูรีพอร์ต & ยืนยันซ่อม' : 'ดูรีพอร์ตผลสำรวจ'}</button>` : ''}
+            ${canReqActions && (c.surveyItemCount > 0 || c.surveySentDate) && ['ส่งรีพอร์ตผลสำรวจแล้ว','รอเข้าซ่อม'].includes(c.status) ? `<button class="btn btn-outline btn-sm" onclick="openSurveyViewModal('${c.caseId}', true)">ขอเลื่อนคิวซ่อม</button>` : ''}
             ${isAdmin && isApproved && isPaidConsent ? `<button class="btn btn-primary btn-sm" onclick="openQuotationModal('${c.caseId}')">${isQuoteRevise ? 'ส่งใบเสนอราคาฉบับปรับแก้' : (isQuoteSent ? 'แก้ไขใบเสนอราคา' : 'ส่งใบเสนอราคา')}</button>` : ''}
             ${canAdminStartRepair ? `<button class="btn btn-outline btn-sm" onclick="adminChangeStatus('${c.caseId}', 'กำลังซ่อม')">เริ่มซ่อม</button>` : ''}
             ${isAdmin && needsPayment ? `<button class="btn btn-ok btn-sm" onclick="openAdminPaymentModal('${c.caseId}')">ยืนยันรับชำระค่าบริการ</button>` : ''}
             ${canAdminSendClosure ? `<button class="btn btn-outline btn-sm" onclick="openClosureModal('${c.caseId}')">${c.status === 'แล้วเสร็จแล้ว' ? 'ส่งใบปิดงานใหม่' : 'ส่งใบปิดงาน'}</button>` : ''}
-            ${isAdmin && isApproved && !isQuoteSent && !isQuoteRevise && c.status !== 'แล้วเสร็จแล้ว' ? `<button class="btn btn-outline btn-sm" onclick="adminMarkNoRepair('${c.caseId}')">ไม่ต้องแก้ไข</button>` : ''}
+            ${isAdmin && isApproved && !isQuoteSent && !isQuoteRevise && !['แล้วเสร็จแล้ว','รอเข้าซ่อม','กำลังซ่อม','ยืนยันซ่อมแล้ว'].includes(c.status) ? `<button class="btn btn-outline btn-sm" onclick="adminMarkNoRepair('${c.caseId}')">ไม่ต้องแก้ไข</button>` : ''}
             ${canAdminReschedOrCancel && !isQuoteSent && !isQuoteRevise ? `<button class="btn btn-outline btn-sm" onclick="adminChangeStatus('${c.caseId}', 'เลื่อนเวลา')">ขอเลื่อนเวลา</button>` : ''}
             ${canAdminReschedOrCancel ? `<button class="btn btn-danger btn-sm" onclick="adminChangeStatus('${c.caseId}', 'ยกเลิก')">ยกเลิก</button>` : ''}
             ${canReqActions && isQuoteSent ? `<button class="btn btn-primary btn-sm" onclick="openQuotationSignModal('${c.caseId}')">ตกลงแก้ไข</button>` : ''}
@@ -3282,7 +3281,7 @@
             ${isCancelled && (c.cancelReason || c.note) ? `<div style="color:#b42318;"><strong>เหตุผลยกเลิก:</strong> ${c.cancelReason || c.note}</div>` : ''}
             <div style="font-size:12px;color:var(--muted);">รูปก่อนซ่อม: ${c.beforePhotoCount || 0} · รูปหลังซ่อม: ${c.afterPhotoCount || 0}</div>
             ${(c.surveyItemCount > 0 || c.surveySentDate) ? `<div style="margin:7px 0 4px;padding:8px 10px;background:#EEF3FB;border:1px solid #CBD8EE;border-radius:10px;font-size:12.5px;color:#13294E;">
-            <div><strong>📋 รีพอร์ตสรุปผลสำรวจ:</strong> ${c.surveyItemCount || 0} รายการ${c.surveySentDate ? ' · ส่งเมื่อ ' + formatThaiShort(c.surveySentDate) : ''}</div>
+            <div><strong>📋 รีพอร์ตสรุปผลสำรวจ:</strong> ${c.surveyItemCount || 0} รายการ${(c.surveyDoneCount || c.surveyWaitPartsCount || c.surveyDeferredCount) ? ` (${[c.surveyDoneCount ? 'เสร็จ ' + c.surveyDoneCount : '', c.surveyWaitPartsCount ? 'รอของ ' + c.surveyWaitPartsCount : '', c.surveyDeferredCount ? 'เก็บประกันปี ' + c.surveyDeferredCount : ''].filter(Boolean).join(' · ')})` : ''}${c.surveySentDate ? ' · ส่งเมื่อ ' + formatThaiShort(c.surveySentDate) : ''}</div>
             ${c.surveyRepairDate ? `<div style="margin-top:2px;"><strong>วันนัดซ่อมที่เสนอ:</strong> ${formatThaiShort(c.surveyRepairDate)}${c.surveyRepairTime ? ' เวลา ' + c.surveyRepairTime + ' น.' : ''}</div>` : ''}
           </div>` : ''}${quotationBoxHtml}
           </div>
@@ -3989,10 +3988,21 @@ function openQuotationSignModal(caseId) {
       finally { hideLoading(); }
     }
 
-    // --- v3 Survey Report Builder & Viewer ---
+    // --- v3.3 Survey Report Builder & Viewer (Fixed photo compression + Option 1 item-level status/schedule + reschedule) ---
     let _srCaseId = '';
     let _srItems = [];
     let _svCaseData = null;
+
+    const SR_STATUS_LIST = ['รอตัดสินใจ','รอเข้าซ่อม','รอของ/รออะไหล่','กำลังซ่อม','ซ่อมเสร็จแล้ว','เก็บเป็นงานประกันปี','ลูกค้าแก้ไขเอง'];
+    function srStatusBadgeStyle(st) {
+      if (st === 'ซ่อมเสร็จแล้ว') return 'background:#DCFCE7;color:#166534;border:1px solid #86EFAC;';
+      if (st === 'กำลังซ่อม') return 'background:#EDE9FE;color:#5B21B6;border:1px solid #C4B5FD;';
+      if (st === 'รอเข้าซ่อม') return 'background:#DBEAFE;color:#1D4ED8;border:1px solid #93C5FD;';
+      if (st === 'รอของ/รออะไหล่') return 'background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;';
+      if (st === 'เก็บเป็นงานประกันปี') return 'background:#E0F2FE;color:#075985;border:1px solid #7DD3FC;';
+      if (st === 'ลูกค้าแก้ไขเอง') return 'background:#F1F5F9;color:#475569;border:1px solid #CBD5E1;';
+      return 'background:#FFF7ED;color:#9A3412;border:1px solid #FDBA74;';
+    }
 
     function openSurveyReportModal(caseId) {
       _srCaseId = caseId;
@@ -4003,26 +4013,38 @@ function openQuotationSignModal(caseId) {
       if (c.surveyRepairTime) document.getElementById('srRepairTime').value = c.surveyRepairTime.slice(0,5);
       document.getElementById('surveyReportModal').classList.remove('hidden');
       if (c.surveyItemCount > 0 || c.surveySentDate) {
+        showLoading('กำลังโหลดรีพอร์ต...');
         callApi('getSurveyReport', { caseId }).then(r => {
           _srItems = [...(r.inWarranty || []), ...(r.outWarranty || [])].map(it => ({
+            itemId: it.itemId || '',
             warrantyType: it.warrantyType || 'ในประกัน',
             location: it.location || '',
             detail: it.detail || '',
             solution: it.solution || '',
             photos: Array.isArray(it.photos) ? it.photos.slice(0, 5) : [],
             customerDecision: it.customerDecision || '',
+            actionPlan: it.actionPlan || 'ซ่อมรอบนี้',
+            itemStatus: it.itemStatus || (it.actionPlan === 'เก็บเป็นงานประกันปี' ? 'เก็บเป็นงานประกันปี' : 'รอตัดสินใจ'),
+            itemRepairDate: it.itemRepairDate || '',
+            itemRepairTime: it.itemRepairTime || '',
+            reschedNote: it.reschedNote || '',
           }));
           if (r.repairDate) document.getElementById('srRepairDate').value = r.repairDate;
           if (r.repairTime) document.getElementById('srRepairTime').value = r.repairTime.slice(0,5);
           renderSurveyBuilder();
-        }).catch(() => renderSurveyBuilder());
+        }).catch(() => renderSurveyBuilder()).finally(() => hideLoading());
       } else {
         addSurveyItemRow('ในประกัน');
       }
     }
     function closeSurveyReportModal() { document.getElementById('surveyReportModal').classList.add('hidden'); }
     function addSurveyItemRow(type) {
-      _srItems.push({ warrantyType: type === 'หมดประกัน' ? 'หมดประกัน' : 'ในประกัน', location: '', detail: '', solution: '', photos: [] });
+      _srItems.push({
+        warrantyType: type === 'หมดประกัน' ? 'หมดประกัน' : 'ในประกัน',
+        location: '', detail: '', solution: '', photos: [],
+        actionPlan: 'ซ่อมรอบนี้', itemStatus: 'รอตัดสินใจ',
+        itemRepairDate: '', itemRepairTime: ''
+      });
       renderSurveyBuilder();
     }
     function removeSurveyItemRow(idx) {
@@ -4030,20 +4052,37 @@ function openQuotationSignModal(caseId) {
       renderSurveyBuilder();
     }
     function updateSurveyItemField(idx, field, val) {
-      if (_srItems[idx]) _srItems[idx][field] = val;
+      if (!_srItems[idx]) return;
+      _srItems[idx][field] = val;
+      if (field === 'actionPlan') {
+        _srItems[idx].itemStatus = (val === 'เก็บเป็นงานประกันปี') ? 'เก็บเป็นงานประกันปี' : 'รอตัดสินใจ';
+        renderSurveyBuilder();
+      }
     }
     async function handleSurveyItemPhotos(idx, ev) {
       const files = Array.from(ev.target.files || []);
       ev.target.value = '';
-      if (!_srItems[idx]) return;
+      if (!_srItems[idx] || !files.length) return;
       const remain = 5 - (_srItems[idx].photos || []).length;
       if (remain <= 0) { toast('แนบรูปได้สูงสุด 5 รูปต่อข้อ'); return; }
-      for (const f of files.slice(0, remain)) {
-        try {
-          const dataUrl = await compressImage(f);
-          _srItems[idx].photos.push({ dataUrl, mimeType: 'image/jpeg' });
-        } catch (e) {}
+      const batch = files.slice(0, remain);
+      let failCount = 0;
+      showLoading(`กำลังเตรียมรูป 1/${batch.length}...`);
+      try {
+        for (let i = 0; i < batch.length; i++) {
+          const lbl = document.getElementById('loadingText');
+          if (lbl) lbl.textContent = `กำลังเตรียมรูป ${i + 1}/${batch.length}...`;
+          try {
+            const dataUrl = await compressImageAsync(batch[i], 800, 0.72);
+            _srItems[idx].photos.push({ dataUrl, mimeType: 'image/jpeg' });
+          } catch (e) {
+            failCount++;
+          }
+        }
+      } finally {
+        hideLoading();
       }
+      if (failCount > 0) toast(`อ่านรูปไม่สำเร็จ ${failCount} รูป (รองรับ JPG/PNG)`);
       renderSurveyBuilder();
     }
     function removeSurveyItemPhoto(idx, pIdx) {
@@ -4055,23 +4094,34 @@ function openQuotationSignModal(caseId) {
     function renderSurveyBuilder() {
       const mkCard = (it, idx, num, isOut) => {
         const thumbs = (it.photos || []).map((ph, pIdx) => {
-          const src = ph.thumbUrl || ph.url || ph.dataUrl || '';
-          return `<div style="position:relative;width:54px;height:54px;border-radius:7px;overflow:hidden;border:1px solid #D9CEC8;">
-            <img src="${src}" style="width:100%;height:100%;object-fit:cover;" />
-            <button type="button" onclick="removeSurveyItemPhoto(${idx}, ${pIdx})" style="position:absolute;top:1px;right:1px;width:18px;height:18px;border:none;border-radius:50%;background:rgba(185,28,28,0.9);color:#fff;font-size:10px;line-height:18px;padding:0;cursor:pointer;">×</button>
+          const src = ph.dataUrl || ph.thumbUrl || ph.url || '';
+          return `<div style="position:relative;width:58px;height:58px;border-radius:8px;overflow:hidden;border:1px solid #D9CEC8;background:#F1F5F9;">
+            <img src="${src}" onclick="zoomImg('${src}')" style="width:100%;height:100%;object-fit:cover;cursor:pointer;" onerror="this.style.opacity='0.25'" />
+            <button type="button" onclick="removeSurveyItemPhoto(${idx}, ${pIdx})" style="position:absolute;top:2px;right:2px;width:19px;height:19px;border:none;border-radius:50%;background:rgba(185,28,28,0.92);color:#fff;font-size:11px;line-height:19px;padding:0;cursor:pointer;">×</button>
           </div>`;
         }).join('');
-        return `<div style="padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid ${isOut ? '#FCD34D' : '#86EFAC'};background:${isOut ? '#FFFBEB' : '#F0FDF4'};">
+        const planSelect = !isOut ? `
+          <div style="display:flex;gap:6px;margin-bottom:6px;">
+            <button type="button" onclick="updateSurveyItemField(${idx}, 'actionPlan', 'ซ่อมรอบนี้')" style="flex:1;min-height:30px;font-size:11.5px;font-weight:700;border-radius:8px;border:1px solid ${it.actionPlan !== 'เก็บเป็นงานประกันปี' ? '#166534' : '#CBD5E1'};background:${it.actionPlan !== 'เก็บเป็นงานประกันปี' ? '#DCFCE7' : '#fff'};color:${it.actionPlan !== 'เก็บเป็นงานประกันปี' ? '#166534' : '#475569'};cursor:pointer;">ซ่อมรอบนี้</button>
+            <button type="button" onclick="updateSurveyItemField(${idx}, 'actionPlan', 'เก็บเป็นงานประกันปี')" style="flex:1;min-height:30px;font-size:11.5px;font-weight:700;border-radius:8px;border:1px solid ${it.actionPlan === 'เก็บเป็นงานประกันปี' ? '#075985' : '#CBD5E1'};background:${it.actionPlan === 'เก็บเป็นงานประกันปี' ? '#E0F2FE' : '#fff'};color:${it.actionPlan === 'เก็บเป็นงานประกันปี' ? '#075985' : '#475569'};cursor:pointer;">เก็บเป็นงานประกันปี</button>
+          </div>` : '';
+        const statusOpts = SR_STATUS_LIST.map(st => `<option value="${st}" ${it.itemStatus === st ? 'selected' : ''}>${st}</option>`).join('');
+        return `<div style="padding:10px;margin-bottom:9px;border-radius:10px;border:1px solid ${isOut ? '#FCD34D' : '#86EFAC'};background:${isOut ? '#FFFBEB' : '#F0FDF4'};">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
             <strong style="font-size:12.5px;color:${isOut ? '#92400E' : '#166534'};">${isOut ? 'งานหมดประกัน' : 'งานในประกัน'} ข้อ ${num}</strong>
-            <button type="button" class="btn btn-danger btn-sm" style="min-height:26px;padding:2px 8px;font-size:11px;" onclick="removeSurveyItemRow(${idx})">ลบข้อ</button>
+            <button type="button" class="btn btn-danger btn-sm" style="min-height:26px;padding:2px 8px;font-size:11px;width:auto;" onclick="removeSurveyItemRow(${idx})">ลบข้อ</button>
           </div>
+          ${planSelect}
           <input type="text" placeholder="ตำแหน่ง เช่น ห้องนอน" value="${(it.location||'').replace(/"/g,'&quot;')}" oninput="updateSurveyItemField(${idx}, 'location', this.value)" style="min-height:34px;font-size:12.5px;margin-bottom:6px;" />
           <input type="text" placeholder="รายการ เช่น พบรอยร้าวผนัง" value="${(it.detail||'').replace(/"/g,'&quot;')}" oninput="updateSurveyItemField(${idx}, 'detail', this.value)" style="min-height:34px;font-size:12.5px;margin-bottom:6px;" />
-          <textarea placeholder="แนวทางแก้ไข" oninput="updateSurveyItemField(${idx}, 'solution', this.value)" style="min-height:52px;font-size:12.5px;margin-bottom:6px;">${it.solution||''}</textarea>
+          <textarea placeholder="แนวทางแก้ไข" oninput="updateSurveyItemField(${idx}, 'solution', this.value)" style="min-height:52px;font-size:12.5px;margin-bottom:6px;resize:none;">${it.solution||''}</textarea>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+            <select onchange="updateSurveyItemField(${idx}, 'itemStatus', this.value)" style="min-height:32px;font-size:11.5px;margin:0;">${statusOpts}</select>
+            <input type="date" value="${it.itemRepairDate || ''}" onchange="updateSurveyItemField(${idx}, 'itemRepairDate', this.value)" title="วันนัดซ่อมเฉพาะข้อนี้ (ไม่บังคับ)" style="min-height:32px;font-size:11.5px;margin:0;" />
+          </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             ${thumbs}
-            ${(it.photos || []).length < 5 ? `<label style="display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border:1.5px dashed #94A3B8;border-radius:7px;font-size:11px;color:#475569;cursor:pointer;margin:0;text-align:center;">+ รูป<br/>(${(it.photos||[]).length}/5)<input type="file" accept="image/*" multiple class="hidden" onchange="handleSurveyItemPhotos(${idx}, event)" /></label>` : ''}
+            ${(it.photos || []).length < 5 ? `<label style="display:inline-flex;align-items:center;justify-content:center;width:58px;height:58px;border:1.5px dashed #94A3B8;border-radius:8px;font-size:11px;color:#475569;cursor:pointer;margin:0;text-align:center;background:#fff;">+ รูป<br/>(${(it.photos||[]).length}/5)<input type="file" accept="image/*" multiple class="hidden" onchange="handleSurveyItemPhotos(${idx}, event)" /></label>` : ''}
           </div>
         </div>`;
       };
@@ -4100,7 +4150,7 @@ function openQuotationSignModal(caseId) {
       finally { hideLoading(); }
     }
 
-    async function openSurveyViewModal(caseId) {
+    async function openSurveyViewModal(caseId, openResched = false) {
       document.getElementById('surveyViewModal').classList.remove('hidden');
       document.getElementById('svModalBody').innerHTML = '<div style="padding:14px;text-align:center;color:var(--muted);">กำลังโหลดรีพอร์ต...</div>';
       document.getElementById('svModalActions').innerHTML = '';
@@ -4111,38 +4161,74 @@ function openQuotationSignModal(caseId) {
         const isAdm = (state.role === 'ผู้ดูแล');
         const hasQuote = (r.quotationPrice > 0 || !!r.quotationUrl);
         const quoteConfirmed = /ตกลงแก้ไข|ยืนยันราคา/.test(r.quotationDecision || '');
-        const mkViewCard = (it, isOut) => {
-          const imgs = (it.photos || []).map(p => `<img src="${p.thumbUrl || p.url}" onclick="zoomImg('${p.thumbUrl || p.url}')" style="width:62px;height:62px;object-fit:cover;border-radius:7px;border:1px solid #D9CEC8;cursor:pointer;" />`).join('');
-          const choiceHtml = (isOut && !isAdm) ? `
-            <div style="margin-top:7px;display:flex;flex-direction:column;gap:5px;font-size:12px;">
-              <label class="check-row" style="margin:0;padding:6px 8px;background:#fff;border:1px solid #FCD34D;border-radius:8px;">
-                <input type="radio" name="sv_out_${it.itemId}" value="ยินดีจ่ายค่าซ่อมแซม" ${it.customerDecision === 'ยินดีจ่ายค่าซ่อมแซม' ? 'checked' : ''} />
-                <span>ยินดีจ่ายค่าซ่อมแซม</span>
-              </label>
-              <label class="check-row" style="margin:0;padding:6px 8px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;">
-                <input type="radio" name="sv_out_${it.itemId}" value="เลือกแก้ไขเอง/หาช่างเอง" ${it.customerDecision === 'เลือกแก้ไขเอง/หาช่างเอง' ? 'checked' : ''} />
-                <span>เลือกแก้ไขเอง / หาช่างเอง</span>
-              </label>
-            </div>` : (it.customerDecision ? `<div style="margin-top:5px;font-size:12px;color:#0F766E;"><b>การตัดสินใจลูกค้า:</b> ${it.customerDecision}</div>` : '');
-          return `<div style="padding:10px;margin-bottom:8px;border-radius:10px;border:1px solid ${isOut ? '#FCD34D' : '#86EFAC'};background:${isOut ? '#FFFBEB' : '#F0FDF4'};font-size:12.5px;">
-            <div style="font-weight:700;color:${isOut ? '#92400E' : '#166534'};">ข้อ ${it.seq}: ${it.location || '-'}</div>
-            <div><b>รายการ:</b> ${it.detail || '-'}</div>
-            <div><b>แนวทางแก้ไข:</b> ${it.solution || '-'}</div>
-            ${imgs ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${imgs}</div>` : ''}
-            ${choiceHtml}
-          </div>`;
-        };
         const inList = (r.inWarranty || []);
         const outList = (r.outWarranty || []);
+
+        const hasUndecidedIn = inList.some(it => it.actionPlan !== 'เก็บเป็นงานประกันปี' && !it.customerDecision);
+        const hasUndecidedOut = outList.some(it => !it.customerDecision);
+        const canConfirmAny = !isAdm && (hasUndecidedIn || hasUndecidedOut);
+
+        const mkViewCard = (it, isOut) => {
+          const imgs = (it.photos || []).map(p => {
+            const src = p.thumbUrl || p.url || p.dataUrl || '';
+            return `<img src="${src}" onclick="zoomImg('${src}')" style="width:66px;height:66px;object-fit:cover;border-radius:8px;border:1px solid #D9CEC8;cursor:pointer;background:#F1F5F9;" />`;
+          }).join('');
+          const stBadge = `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;${srStatusBadgeStyle(it.itemStatus)}">${it.itemStatus || 'รอตัดสินใจ'}</span>`;
+          const dateLine = it.itemRepairDate ? `<div style="font-size:11.5px;color:#13294E;margin-top:3px;"><b>วันนัดซ่อมข้อนี้:</b> ${formatThaiShort(it.itemRepairDate)}${it.itemRepairTime ? ' เวลา ' + it.itemRepairTime + ' น.' : ''}</div>` : '';
+          const reschedLine = it.reschedNote ? `<div style="font-size:11.5px;color:#B45309;margin-top:3px;"><b>หมายเหตุเลื่อนซ่อม:</b> ${it.reschedNote}</div>` : '';
+
+          let actionHtml = '';
+          if (isAdm) {
+            const opts = SR_STATUS_LIST.map(st => `<option value="${st}" ${it.itemStatus === st ? 'selected' : ''}>${st}</option>`).join('');
+            actionHtml = `<div style="margin-top:8px;padding-top:7px;border-top:1px dashed #CBD5E1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="admSt_${it.itemId}" style="flex:1;min-width:120px;min-height:32px;font-size:11.5px;margin:0;">${opts}</select>
+              <input type="date" id="admDt_${it.itemId}" value="${it.itemRepairDate || ''}" style="flex:1;min-width:120px;min-height:32px;font-size:11.5px;margin:0;" />
+              <button type="button" class="btn btn-primary btn-sm" style="width:auto;min-height:32px;padding:0 10px;font-size:11.5px;" onclick="saveAdminSurveyItem('${r.caseId}','${it.itemId}')">อัปเดตข้อนี้</button>
+            </div>`;
+          } else if (!isOut) {
+            if (it.actionPlan === 'เก็บเป็นงานประกันปี' || it.itemStatus === 'เก็บเป็นงานประกันปี') {
+              actionHtml = `<div style="margin-top:6px;font-size:12px;color:#075985;font-weight:600;">📌 รายการนี้ยกยอดไปเก็บเป็นงานประกันปี</div>`;
+            } else if (!it.customerDecision) {
+              actionHtml = `<label class="check-row" style="margin:7px 0 0;padding:7px 9px;background:#fff;border:1px solid #86EFAC;border-radius:8px;font-size:12px;">
+                <input type="checkbox" class="sv-in-chk" value="${it.itemId}" checked />
+                <span><b>ยืนยันซ่อมข้อนี้</b>${it.itemRepairDate ? ' (' + formatThaiShort(it.itemRepairDate) + ')' : ''}</span>
+              </label>`;
+            } else {
+              actionHtml = `<div style="margin-top:5px;font-size:12px;color:#0F766E;"><b>สถานะการยืนยัน:</b> ${it.customerDecision}</div>`;
+            }
+          } else {
+            if (!it.customerDecision) {
+              actionHtml = `<div style="margin-top:7px;display:flex;flex-direction:column;gap:5px;font-size:12px;">
+                <label class="check-row" style="margin:0;padding:6px 8px;background:#fff;border:1px solid #FCD34D;border-radius:8px;">
+                  <input type="radio" name="sv_out_${it.itemId}" value="ยินดีจ่ายค่าซ่อมแซม" />
+                  <span>ยินดีจ่ายค่าซ่อมแซม</span>
+                </label>
+                <label class="check-row" style="margin:0;padding:6px 8px;background:#fff;border:1px solid #CBD5E1;border-radius:8px;">
+                  <input type="radio" name="sv_out_${it.itemId}" value="เลือกแก้ไขเอง/หาช่างเอง" />
+                  <span>เลือกแก้ไขเอง / หาช่างเอง</span>
+                </label>
+              </div>`;
+            } else {
+              actionHtml = `<div style="margin-top:5px;font-size:12px;color:#0F766E;"><b>การตัดสินใจลูกค้า:</b> ${it.customerDecision}</div>`;
+            }
+          }
+
+          return `<div style="padding:10px;margin-bottom:9px;border-radius:10px;border:1px solid ${isOut ? '#FCD34D' : '#86EFAC'};background:${isOut ? '#FFFBEB' : '#F0FDF4'};font-size:12.5px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:4px;">
+              <div style="font-weight:700;color:${isOut ? '#92400E' : '#166534'};">ข้อ ${it.seq}: ${it.location || '-'}</div>
+              ${stBadge}
+            </div>
+            <div><b>รายการ:</b> ${it.detail || '-'}</div>
+            <div><b>แนวทางแก้ไข:</b> ${it.solution || '-'}</div>
+            ${dateLine}${reschedLine}
+            ${imgs ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">${imgs}</div>` : ''}
+            ${actionHtml}
+          </div>`;
+        };
+
         let html = '';
         if (inList.length) {
           html += `<div style="font-size:13.5px;font-weight:700;color:#166534;margin:4px 0 6px;">หมวด 1: งานในประกัน (${inList.length} ข้อ)</div>` + inList.map(it => mkViewCard(it, false)).join('');
-          if (!isAdm) {
-            html += `<label class="check-row" style="padding:8px 10px;background:#ECFDF5;border:1px solid #86EFAC;border-radius:9px;margin:6px 0 12px;font-size:12.5px;">
-              <input type="checkbox" id="svConfirmIn" checked />
-              <span><b>ยืนยันให้ทีมช่างเข้าซ่อมงานในประกัน</b>${r.repairDate ? ' (' + formatThaiShort(r.repairDate) + (r.repairTime ? ' ' + r.repairTime + ' น.' : '') + ')' : ''}</span>
-            </label>`;
-          }
         }
         if (outList.length) {
           html += `<div style="font-size:13.5px;font-weight:700;color:#92400E;margin:8px 0 6px;">หมวด 2: งานที่หมดประกัน (${outList.length} ข้อ)</div>`;
@@ -4157,30 +4243,88 @@ function openQuotationSignModal(caseId) {
         if (!inList.length && !outList.length) {
           html = '<div style="font-size:13px;color:var(--muted);padding:10px 0;">ยังไม่มีรายการในรีพอร์ตสำรวจ</div>';
         }
-        document.getElementById('svModalBody').innerHTML = html;
         if (!isAdm && (inList.length || outList.length)) {
-          document.getElementById('svModalActions').innerHTML = `<button type="button" class="btn btn-primary" onclick="submitCustomerSurveyResponse()">ยืนยันผลรีพอร์ตและการซ่อม</button>`;
+          html += `<div id="svReschedBox" class="${openResched ? '' : 'hidden'}" style="margin-top:10px;padding:10px;border-radius:10px;background:#F4F7FC;border:1px solid #CBD8EE;">
+            <div style="font-size:12.5px;font-weight:700;color:#13294E;margin-bottom:6px;">ขอเลื่อนคิวซ่อม / เลือกวันซ่อมใหม่</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+              <input type="date" id="svReschedDate" value="${r.repairDate || ''}" style="min-height:36px;font-size:12.5px;margin:0;" />
+              <select id="svReschedTime" style="min-height:36px;font-size:12.5px;margin:0;">
+                <option value="09:00">09:00–10:00</option><option value="10:00">10:00–11:00</option><option value="11:00">11:00–12:00</option>
+                <option value="13:00">13:00–14:00</option><option value="14:00">14:00–15:00</option><option value="15:00">15:00–16:00</option>
+              </select>
+            </div>
+            <input type="text" id="svReschedReason" placeholder="เหตุผล (ไม่บังคับ)" style="min-height:36px;font-size:12.5px;margin-bottom:7px;" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="submitCustomerRepairReschedule()">ส่งคำขอเลื่อนคิวซ่อม</button>
+          </div>`;
         }
+
+        document.getElementById('svModalBody').innerHTML = html;
+
+        let actionsHtml = '';
+        if (canConfirmAny) {
+          actionsHtml += `<button type="button" class="btn btn-primary" onclick="submitCustomerSurveyResponse()">ยืนยันรายการที่เลือก</button>`;
+        }
+        if (!isAdm && (inList.length || outList.length) && !['ตรวจรับงานแล้ว','ปิดงานอัตโนมัติ','ยกเลิก'].includes(r.caseStatus)) {
+          actionsHtml += `<button type="button" class="btn btn-outline" style="margin-top:8px;" onclick="document.getElementById('svReschedBox')?.classList.toggle('hidden')">📅 ขอเลื่อนคิวซ่อม / เลือกวันซ่อม</button>`;
+        }
+        document.getElementById('svModalActions').innerHTML = actionsHtml;
       } catch (e) {
         document.getElementById('svModalBody').innerHTML = `<div style="color:var(--danger);font-size:13px;">${e.message}</div>`;
       }
     }
     function closeSurveyViewModal() { document.getElementById('surveyViewModal').classList.add('hidden'); }
+
+    async function saveAdminSurveyItem(caseId, itemId) {
+      const itemStatus = document.getElementById('admSt_' + itemId)?.value || '';
+      const itemRepairDate = document.getElementById('admDt_' + itemId)?.value || '';
+      try {
+        showLoading('กำลังอัปเดตสถานะ...');
+        await callApi('adminUpdateSurveyItem', { caseId, itemId, itemStatus, itemRepairDate });
+        toast('อัปเดตสถานะรายการเรียบร้อยแล้ว');
+        await openSurveyViewModal(caseId);
+        await fetchCases();
+        renderCases();
+      } catch (e) { toast(e.message); }
+      finally { hideLoading(); }
+    }
+
+    async function submitCustomerRepairReschedule() {
+      if (!_svCaseData) return;
+      const newDate = document.getElementById('svReschedDate')?.value || '';
+      const newTime = document.getElementById('svReschedTime')?.value || '';
+      const reason = document.getElementById('svReschedReason')?.value.trim() || '';
+      if (!newDate) { toast('กรุณาเลือกวันที่ต้องการเลื่อน'); return; }
+      try {
+        showLoading('กำลังส่งคำขอเลื่อนคิวซ่อม...');
+        await callApi('customerRequestRepairReschedule', { caseId: _svCaseData.caseId, newDate, newTime, reason });
+        toast('ส่งคำขอเลื่อนคิวซ่อมให้แอดมินเรียบร้อยแล้ว');
+        await openSurveyViewModal(_svCaseData.caseId, false);
+        await fetchCases();
+        renderCases();
+      } catch (e) { toast(e.message); }
+      finally { hideLoading(); }
+    }
+
     async function submitCustomerSurveyResponse() {
       if (!_svCaseData) return;
-      const confirmInWarranty = Boolean(document.getElementById('svConfirmIn')?.checked);
-      const decisions = (_svCaseData.outWarranty || []).map(it => {
+      const inWarrantyItemIds = Array.from(document.querySelectorAll('.sv-in-chk:checked')).map(el => el.value);
+      const decisions = (_svCaseData.outWarranty || []).filter(it => !it.customerDecision).map(it => {
         const picked = document.querySelector(`input[name="sv_out_${it.itemId}"]:checked`);
         return picked ? { itemId: it.itemId, decision: picked.value } : null;
       }).filter(Boolean);
-      if (!confirmInWarranty && decisions.length === 0) {
+      if (inWarrantyItemIds.length === 0 && decisions.length === 0) {
         toast('กรุณาเลือกยืนยันอย่างน้อย 1 รายการ'); return;
       }
       try {
         showLoading('กำลังบันทึกการยืนยัน...');
-        await callApi('customerRespondSurveyReport', { caseId: _svCaseData.caseId, confirmInWarranty, decisions });
+        await callApi('customerRespondSurveyReport', {
+          caseId: _svCaseData.caseId,
+          confirmInWarranty: inWarrantyItemIds.length > 0,
+          inWarrantyItemIds,
+          decisions,
+        });
         closeSurveyViewModal();
-        toast('ยืนยันรีพอร์ตผลสำรวจเรียบร้อยแล้ว');
+        toast('ยืนยันรายการซ่อมเรียบร้อยแล้ว');
         await fetchCases();
         renderCases();
       } catch (e) { toast(e.message); }
