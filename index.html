@@ -1149,7 +1149,7 @@
           <button type="button" class="btn btn-outline btn-sm" style="width:auto;min-height:32px;padding:0 12px;" onclick="closeRescheduleModal()">ปิด</button>
         </div>
         <p class="desc" id="reschedMeta" style="margin-bottom:6px;"></p>
-        <p class="desc" style="margin-bottom:8px;font-size:11.5px;">แตะเลือกวันที่ว่างจากปฏิทินด้านล่าง · ล่วงหน้าอย่างน้อย 1 วัน (วันอาทิตย์ปิดรับงาน)</p>
+        <p class="desc" id="reschedHint" style="margin-bottom:8px;font-size:11.5px;">แตะเลือกวันที่ว่างจากปฏิทินด้านล่าง · ล่วงหน้าอย่างน้อย 1 วัน (วันอาทิตย์ปิดรับงาน)</p>
         <div id="reschedDateStrip" style="margin-bottom:8px;"></div>
         <div class="other-date-row">
           <span>หรือเลือกวันที่อื่น:</span>
@@ -3482,9 +3482,11 @@
         const isSunday = dow === 0;
         const isToday = ymd === todayYmd;
         const isPast = ymd < todayYmd;
-        const blocked = isDateFullBlocked(ymd);
-        const full = !blocked && !isSunday && isDateQuotaFull(ymd);
-        const beforeMin = !isAdmin && minDate && ymd < minDate;
+        const isRepairMode = !!state.pendingReschedIsRepair;
+        const effectiveMin = state.pendingReschedMinDate || minDate;
+        const blocked = isRepairMode ? false : isDateFullBlocked(ymd);
+        const full = isRepairMode ? false : (!blocked && !isSunday && isDateQuotaFull(ymd));
+        const beforeMin = !isAdmin && effectiveMin && ymd < effectiveMin;
         const isClosed = isSunday || blocked || beforeMin || (!isAdmin && (isPast || isToday));
         const isDisabled = isAdmin ? false : (isClosed || full);
         const sel = (state.reschedDate === ymd && !isDisabled) ? 'selected' : '';
@@ -3533,7 +3535,7 @@
         </div>
         <div class="book-cal-legend">
           <span><i class="book-cal-dot" style="background:#34C77B;"></i>ว่าง</span>
-          <span><i class="book-cal-dot" style="background:#EF4444;"></i>คิวเต็ม</span>
+          ${state.pendingReschedIsRepair ? '' : '<span><i class="book-cal-dot" style="background:#EF4444;"></i>คิวเต็ม</span>'}
           <span><i class="book-cal-dot" style="background:#9CA3AF;"></i>ปิดรับงาน</span>
           <span><i class="book-cal-dot" style="background:#D4AF37;"></i>วันนี้</span>
         </div>
@@ -3547,10 +3549,11 @@
     async function selectReschedDate(ymd, fromPicker) {
       if (!ymd) return;
       const isAdmin = state.role === 'ผู้ดูแล';
+      const isRepairMode = !!state.pendingReschedIsRepair;
       const todayYmd = toLocalYMD(new Date());
-      const minDate = isAdmin ? '' : addWorkingDaysNoSun(todayYmd, 1);
+      const minDate = isAdmin ? '' : (state.pendingReschedMinDate || addWorkingDaysNoSun(todayYmd, 1));
       if (!isAdmin && minDate && ymd < minDate) {
-        toast('กรุณาเลือกวันใหม่ล่วงหน้าอย่างน้อย 1 วัน');
+        toast(isRepairMode ? 'กรุณาเลือกวันซ่อมหลังจากวันที่แอดมินแจ้งอย่างน้อย 1 วัน' : 'กรุณาเลือกวันใหม่ล่วงหน้าอย่างน้อย 1 วัน');
         return;
       }
       state.reschedDate = ymd;
@@ -3558,6 +3561,10 @@
       document.getElementById('reschedDate').value = ymd;
       document.getElementById('reschedTime').value = '';
       renderReschedDateStrip();
+      if (isRepairMode) {
+        renderReschedSlots();
+        return;
+      }
       const notice = document.getElementById('reschedSlotNotice');
       const grid = document.getElementById('reschedSlotGrid');
       if (notice) notice.innerHTML = '<span style="color:var(--muted);">(กำลังเช็กคิวว่าง...)</span>';
@@ -3578,6 +3585,15 @@
       const grid = document.getElementById('reschedSlotGrid');
       const notice = document.getElementById('reschedSlotNotice');
       if (!grid || !notice) return;
+      if (state.pendingReschedIsRepair) {
+        const hrs = ['09:00', '10:00', '11:00', '13:00', '14:00', '15:00'];
+        notice.innerHTML = '<span style="color:var(--ok);">(งานซ่อม · ไม่จำกัดคิว)</span>';
+        grid.innerHTML = hrs.map(t => {
+          const endH = ('0' + (Number(t.slice(0,2)) + 1)).slice(-2) + ':00';
+          return `<button type="button" class="slot-btn ${state.reschedSlot === t ? 'selected' : ''}" onclick="pickReschedSlot('${t}')">${t}–${endH}</button>`;
+        }).join('');
+        return;
+      }
       const r = state.slotCache[state.reschedDate];
       if (!r) { grid.innerHTML = ''; notice.textContent = ''; return; }
       if (r.closed && (!r.slots || r.slots.length === 0)) {
@@ -3617,6 +3633,17 @@
       const rEl = document.getElementById('reschedReason');
       if (rEl) rEl.value = '';
       const isRepairResched = !!(c && ['ยืนยันการซ่อม','ยืนยันซ่อมแล้ว','รอเข้าซ่อม','กำลังซ่อม'].includes(c.status));
+      state.pendingReschedIsRepair = isRepairResched;
+      const _todayForMin = toLocalYMD(new Date());
+      if (state.role === 'ผู้ดูแล') {
+        state.pendingReschedMinDate = '';
+      } else if (isRepairResched && c && c.surveyRepairDate) {
+        state.pendingReschedMinDate = srAddDaysYMD(c.surveyRepairDate, 1);
+      } else {
+        state.pendingReschedMinDate = addWorkingDaysNoSun(_todayForMin, 1);
+      }
+      const hEl = document.getElementById('reschedHint');
+      if (hEl) hEl.classList.toggle('hidden', isRepairResched);
       const tEl = document.getElementById('reschedTitle');
       const rlEl = document.getElementById('reschedReasonLabel');
       const sbEl = document.getElementById('reschedSubmitBtn');
@@ -3634,7 +3661,9 @@
       renderReschedDateStrip();
       document.getElementById('rescheduleModal').classList.remove('hidden');
       const todayYmd = toLocalYMD(new Date());
-      const firstDate = addWorkingDaysNoSun(todayYmd, 1);
+      const firstDate = (isRepairResched && state.pendingReschedMinDate)
+        ? state.pendingReschedMinDate
+        : (isRepairResched && state.role === 'ผู้ดูแล' ? todayYmd : addWorkingDaysNoSun(todayYmd, 1));
       selectReschedDate(firstDate, false);
     }
 
